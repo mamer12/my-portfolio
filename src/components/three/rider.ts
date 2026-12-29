@@ -77,6 +77,8 @@ export async function makeRider(kit: Kit, height: number, ground: number): Promi
   const unit = height / BOTH;
   const shade = makeGroundShade(ground);
   const [horse, man, gear] = await Promise.all([makeHorse(kit, unit, shade), makeHuman(kit, "poet", MAN * unit, 1, false, { shade }), makeGear(kit, unit)]);
+  // his knees lift the robe: what is under it would show through
+  man.group.traverse((thing) => { if (thing instanceof THREE.Mesh && (thing.material as THREE.Material).name === "trousers") thing.visible = false; });
   const group = new THREE.Group();
   const reins = makeReins(kit, unit);
   const letter = makeLetter(kit, unit);

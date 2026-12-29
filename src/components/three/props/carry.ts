@@ -50,6 +50,8 @@ export interface Carrying {
 /** Shares of his time: picking the tray up, and putting it back. */
 const UP = 0.1;
 const DOWN = 0.93;
+/** Kneeling, he lowers the tray only as far as his thighs. */
+const LAP = 0.2;
 /** His open hand lies this far under the floor of the tray. */
 const PALM = 0.1;
 
@@ -73,7 +75,7 @@ export function carrying(task: Task): Carrying {
   };
   const tray = (phase: number): Spot => {
     const held = ramp(phase, 0.01, UP) * (1 - ramp(phase, DOWN, 0.995));
-    const low: Spot = [task.tray[0], task.tray[1] - sitting(phase) * 0.331 * worker.height, task.tray[2]];
+    const low: Spot = [task.tray[0], task.tray[1] - sitting(phase) * LAP * worker.height, task.tray[2]];
     return blend(stand, low, held);
   };
   const lying = (phase: number, thing: number): Spot => add(tray(phase), task.pile(thing));

@@ -20,7 +20,7 @@ const TOE = { fore: 0.09, hind: 0.085 } as const;
 /** Middle of the tread of a stirrup, on the near side. Must match scripts/blender/horse_tack.py */
 const TREAD = { x: -0.165, y: 0.757, z: 0.33 } as const;
 /** The leathers are taken up this much, so his knees bend and he is seen to sit. */
-export const TAKEN_UP = 0.1;
+export const TAKEN_UP = 0.135;
 /** How far the upper lid comes down. */
 const LID = 0.68;
 const TAILS = 6;

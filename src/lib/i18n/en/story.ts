@@ -138,7 +138,7 @@ export const voyage = {
 } as const;
 
 export const evening = {
-  title: "Have a system that needs to hold up?",
-  text: "Pull up a chair. I reply within a day.",
+  title: "Building something people will rely on?",
+  text: "Tell me about it. I reply within a day.",
   where: { name: "The Tigris at night", detail: "with masgouf on the fire" },
 } as const;

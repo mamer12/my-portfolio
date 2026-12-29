@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { ramp } from "@/lib/frame";
 import { phase, presence } from "@/lib/gait";
 import { loadProps } from "../cutout";
-import { makeFigure, mixPose, strolling, type Pose, type Reach } from "../figure";
+import { hanging, makeFigure, mixPose, mixReach, strolling, type Pose, type Reach } from "../figure";
 import { mix, nextFrame, type Kit, type View } from "../kit";
 import type { Action } from "../perform";
 import { posture, reachTo, relay, type Spot, type Worker } from "../props/carry";
@@ -116,9 +116,12 @@ export async function makeStoneActs(kit: Kit): Promise<StoneActs> {
       return { near, far: [0.36, near[1] + 0.12, 0.1], tool: 0, grip, ...posture(near[0], near[1], carver.height) };
     },
     // a hand on the boy's shoulder, the other showing him the line
-    (_, time) => {
-      const near = reachTo(carver, [PLACE.x + 0.1, FLOOR + YOUTH * 0.845 + Math.sin(time * 1.1) * 0.004, PLACE.z + 0.2], "near");
-      return { near, far: [0.17, 1.55], tool: 0, grip: 1, lean: 0.2, look: 0.2 };
+    (p, time) => {
+      // his arm stays down until the boy has come past him, then goes over the shoulder from above
+      const laid = ramp(p, 0.4, 0.85);
+      const shoulder = reachTo(carver, [PLACE.x + 0.1, FLOOR + YOUTH * 0.845 + Math.sin(time * 1.1) * 0.004, PLACE.z + 0.2], "near");
+      const [f, u, aside] = mixReach(hanging(carver, "near"), shoulder, laid);
+      return { near: [f, u + Math.sin(laid * Math.PI) * 0.3, aside], far: hanging(carver, "far"), tool: 0, grip: laid, lean: 0.2 * laid, look: 0.2 };
     },
   ];
 
@@ -159,7 +162,7 @@ export async function makeStoneActs(kit: Kit): Promise<StoneActs> {
       apprentice.group.visible = coming > 0 && position > 1.4;
       if (!apprentice.group.visible) return;
       const x = mix(4.4, PLACE.x, coming);
-      apprentice.group.position.set(x, FLOOR, mix(0.84, PLACE.z, ramp(x, 2, PLACE.x)));
+      apprentice.group.position.set(x, FLOOR, mix(1.1, PLACE.z, ramp(x, 1.75, PLACE.x)));
       const walk = ramp(coming, 0, 0.03) * (1 - ramp(coming, 0.9, 1));
       // small steady taps: the mallet swings back slowly and comes down fast
       const beat = (view.time * 0.8) % 1;

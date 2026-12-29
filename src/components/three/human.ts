@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { shellOf, wayOut, type Point, type Shell } from "@/lib/body";
 import { STEP, hipHeight, stride, type Limbs } from "@/lib/gait";
 import { along, type Detail, type Figure, type Hold, type Pose, type Reach, type Saddle, type Side, type Step } from "./figure";
 import { mix, type Kit } from "./kit";
@@ -19,6 +20,9 @@ const SOLID = 1e-4;
 const SOFT_EDGED: ReadonlySet<string> = new Set(["brows", "lashes"]);
 /** Too small to matter in the shadow on the wall. */
 const UNSHADED: ReadonlySet<string> = new Set(["brows", "lashes", "eyes", "lapis", "braid", "hair"]);
+/** How far a shoulder can go along with the hand. */
+const SHRUG = 0.42;
+const soft = (value: number): number => { const t = Math.min(Math.max(value, 0), 1); return t * t * (3 - 2 * t); };
 const FINGERS = ["index", "middle", "ring", "pinky"] as const;
 const FIST = [1.15, 1.45, 0.9] as const;
 const EASY = [0.16, 0.2, 0.12] as const;
@@ -91,14 +95,16 @@ export function loadBody(kit: Kit, name: string): Promise<THREE.Group> {
   return fresh;
 }
 
+/** How far behind him his shadow falls, for a gap of 1. */
+const BEHIND_HIM = 0.34;
 /** All of him pressed onto one plane behind him; writing depth there keeps overlapping limbs from darkening it twice. */
-const makeShade = (gap: number, floor: THREE.IUniform<number>) =>
+const makeShade = (gap: THREE.IUniform<number>, floor: THREE.IUniform<number>) =>
   new THREE.ShaderMaterial({
-    uniforms: { uGap: { value: gap }, uFloor: floor },
+    uniforms: { uGap: gap, uFloor: floor },
     transparent: true,
     depthFunc: THREE.LessDepth,
     side: THREE.DoubleSide,
-    vertexShader: "#include <common>\n#include <skinning_pars_vertex>\nuniform float uGap,uFloor;void main(){\n#include <skinbase_vertex>\nvec3 transformed=position;\n#include <skinning_vertex>\nvec4 w=modelMatrix*vec4(transformed,1.);w.xy+=vec2(.2,-.16)*uGap;w.z=uFloor-.34*uGap;gl_Position=projectionMatrix*viewMatrix*w;}",
+    vertexShader: `#include <common>\n#include <skinning_pars_vertex>\nuniform float uGap,uFloor;void main(){\n#include <skinbase_vertex>\nvec3 transformed=position;\n#include <skinning_vertex>\nvec4 w=modelMatrix*vec4(transformed,1.);w.xy+=vec2(.2,-.16)*uGap;w.z=uFloor-${BEHIND_HIM}*uGap;gl_Position=projectionMatrix*viewMatrix*w;}`,
     // the depth is rounded: two triangles of one plane never agree to the last digit, and thin dark lines would show
     fragmentShader: "void main(){gl_FragDepth=floor(gl_FragCoord.z*32768.)/32768.;gl_FragColor=vec4(0.,0.,.01,.42);}",
   });
@@ -211,6 +217,41 @@ export function settle(mesh: THREE.SkinnedMesh): void {
   if (mesh.geometry.boundingSphere) mesh.boundingSphere = mesh.geometry.boundingSphere.clone();
 }
 
+/** What hands and forearms may not pass through, by the bone that carries it. */
+const SOLID_BONES = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head", "thigh_l", "thigh_r", "calf_l", "calf_r"] as const;
+/** Points looked at in each mesh: enough to know its outline. */
+const LOOKS = 6000;
+/** Half as thick as a fist, and as a forearm in its sleeve; and what is left between them and the cloth. In metres. */
+const FIST_THICK = 0.05;
+const FORE_THICK = 0.045;
+const FINGER_THICK = 0.03;
+/** The most the elbow is pushed out from where it would hang. */
+const WING = 1.15;
+const shells = new Map<string, ReadonlyMap<string, Shell>>();
+
+/** The outline of body and clothes as they were made, kept for everyone who wears the same. */
+function shellsOf(name: string, model: THREE.Object3D): ReadonlyMap<string, Shell> {
+  const known = shells.get(name);
+  if (known) return known;
+  const clouds = new Map<string, Point[]>(SOLID_BONES.map((bone) => [bone, []]));
+  const spot = new THREE.Vector3();
+  model.traverse((thing) => {
+    if (!(thing instanceof THREE.SkinnedMesh)) return;
+    const { position, skinIndex, skinWeight } = thing.geometry.attributes;
+    const every = Math.max(1, Math.floor(position.count / LOOKS));
+    for (let i = 0; i < position.count; i += every) {
+      const heaviest = [0, 1, 2, 3].reduce((best, k) => (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best) ? k : best), 0);
+      const cloud = clouds.get(thing.skeleton.bones[skinIndex.getComponent(i, heaviest)].name);
+      if (!cloud) continue;
+      thing.getVertexPosition(i, spot).applyMatrix4(thing.matrixWorld);
+      cloud.push([spot.x, spot.y, spot.z]);
+    }
+  });
+  const found = new Map([...clouds].flatMap(([bone, points]) => { const shell = shellOf(points); return shell ? [[bone, shell] as const] : []; }));
+  shells.set(name, found);
+  return found;
+}
+
 /** Seen from far off, a much lighter copy does. */
 const DISTANT = 1.6;
 const BRONZE = { color: "#c08040", metalness: 0.8, roughness: 0.38 } as const;
@@ -245,13 +286,29 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
   form.add(model);
   group.add(form);
   const { joint, has, pose } = readBones(form, name);
+  const solid = [...shellsOf(name, form)].map(([bone, shell]) => ({ shell, bone: joint(bone) }));
+  const scratch = new THREE.Quaternion();
+  const [within, moved, turnBack] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion()];
+  /** How far a ball at a point has to move to be clear of body and clothes, as they are now. */
+  const clear = (at: THREE.Vector3, radius: number, side: number, into: THREE.Vector3): THREE.Vector3 => {
+    into.set(0, 0, 0);
+    for (const { shell, bone } of solid) {
+      turnBack.copy(bone.turned).multiply(scratch.copy(bone.rest).invert());
+      within.copy(at).add(into).sub(bone.now).applyQuaternion(scratch.copy(turnBack).invert()).add(bone.at);
+      const out = wayOut(shell, [within.x, within.y, within.z], radius, side);
+      if (out) into.add(moved.set(out[0], 0, out[1]).applyQuaternion(turnBack));
+    }
+    return into;
+  };
   const tall = joint("head").at.y / 0.915; // to the crown of the cap
   const unit = height / tall;
   const size = height / MODEL;
   form.scale.setScalar(unit);
 
   const floor = { value: 0 };
-  const shade = given ?? makeShade(wallGap, floor);
+  const gap = { value: wallGap };
+  let wall: number | null = null;
+  const shade = given ?? makeShade(gap, floor);
   const skins: THREE.SkinnedMesh[] = [];
   model.traverse((thing) => { if (thing instanceof THREE.SkinnedMesh) skins.push(thing); });
   skins.forEach((mesh) => {
@@ -308,28 +365,44 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
     return new THREE.Quaternion().setFromRotationMatrix(wanted3.multiply(made.transpose()));
   };
 
+  const [push, within2] = [new THREE.Vector3(), new THREE.Vector3()];
   /** Bends an arm so its fist or palm lands on a point, the elbow down and a little out. */
   const reachFor = (which: Side, [forward, up, aside = 0]: Reach, tool: number, palms: number, holds: number, pinch = 0, told?: Hold) => {
     const arm = arms[which];
     const { side, palm, grip, out, upper, fore, fist, isOpen } = arm;
     const [shoulder, elbow, hand] = [`upperarm_${side}`, `lowerarm_${side}`, `hand_${side}`];
-    pose(`clavicle_${side}`, joint("spine_03").turned.clone().multiply(joint("spine_03").rest.clone().invert()));
+    const trunk = joint("spine_03").turned.clone().multiply(joint("spine_03").rest.clone().invert());
+    pose(`clavicle_${side}`, trunk);
     pose(shoulder, new THREE.Quaternion());
     const from = joint(shoulder).now;
     const goal = new THREE.Vector3(-forward / unit, up / unit - lift, (told ? 0 : from.z * 0.45 + out * 0.05) + aside / unit);
+    if (!told) {
+      // the shoulder goes along with the hand: up when it is raised, forward when it reaches out
+      const whole = UPPER + FORE;
+      const raise = SHRUG * soft((goal.y - from.y) / whole);
+      const bring = SHRUG * soft((from.x - goal.x) / whole - 0.35);
+      pose(`clavicle_${side}`, new THREE.Quaternion().setFromAxisAngle(X, -out * raise).multiply(new THREE.Quaternion().setFromAxisAngle(Y, -out * bring)).multiply(trunk));
+      pose(shoulder, new THREE.Quaternion());
+    }
     const swing3 = told?.swing ?? 0;
+    const free = !told;
+    if (free) goal.add(clear(goal, FIST_THICK, out, push)).add(clear(goal, FIST_THICK, out, push));
+    const aside3 = new THREE.Vector3();
     const offset = new THREE.Vector3();
     const hold = new THREE.Quaternion();
     // the wrist has to stop short of the point by the length of the hand, which depends on how the arm lies
-    for (let pass = 0; pass < (told ? 9 : 3); pass++) {
+    for (let pass = 0; pass < (told ? 9 : 5); pass++) {
       const target = goal.clone().sub(offset).sub(from);
       const far = Math.min(Math.max(target.length(), Math.abs(UPPER - FORE) + 0.01), (UPPER + FORE) * 0.995);
       const way = target.normalize();
       const reach = (UPPER ** 2 + far ** 2 - FORE ** 2) / (2 * far);
       const pole = new THREE.Vector3(told ? 0.08 : 0.35, -1, out * (told?.wing ?? elbows));
-      pole.addScaledVector(way, -pole.dot(way)).normalize();
+      pole.add(aside3).addScaledVector(way, -pole.dot(way)).normalize();
       const bent = way.clone().multiplyScalar(reach).addScaledVector(pole, Math.sqrt(Math.max(0, UPPER ** 2 - reach ** 2)));
       const ahead = way.clone().multiplyScalar(far).sub(bent).normalize();
+      // where elbow or forearm would sink into him, the arm swings out until it does not
+      if (free) for (const share of [0, 0.35, 0.7]) aside3.addScaledVector(clear(within2.copy(from).add(bent).addScaledVector(ahead, FORE * share), FORE_THICK, out, push), 6);
+      if (aside3.length() > WING) aside3.setLength(WING); // no higher than an elbow goes by itself
       pose(shoulder, new THREE.Quaternion().setFromUnitVectors(upper, bent.normalize()));
       const swing = new THREE.Quaternion().setFromUnitVectors(fore, ahead);
       // at rest the thumb leads and the palm faces the body
@@ -354,6 +427,11 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
       // told exactly, it closes in on the point by what it missed
       if (told && pass > 0) offset.addScaledVector(third.add(joint(hand).now).sub(goal), 0.7);
       else offset.copy(third);
+      // the fingers stay out as well: the whole hand gives way
+      if (free) {
+        within2.copy(joint(hand).now).addScaledVector(third, 1.15 + (isOpen ? 1 : 0.55) * 0.5);
+        goal.addScaledVector(clear(within2, FINGER_THICK, out, push), 0.8);
+      }
     }
     const bend = new THREE.Vector3().crossVectors(arm.finger, palm).normalize();
     const closed = (isOpen ? 0 : 1) * (1 - palms) * (told ? Math.min(1 + told.shut, 1) : 1);
@@ -424,6 +502,7 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
       const drive = palms * DRIVE;
       form.position.y = lift * unit;
       floor.value = group.position.z;
+      if (wall !== null) gap.value = Math.max(0, group.position.z - wall) / BEHIND_HIM;
 
       pose("Root", new THREE.Quaternion());
       pose("pelvis", saddle ? lean(saddle.tilt, 0) : lean(tilt * 0.35, 0.12 - beat * 0.08 * amount));
@@ -456,7 +535,7 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
       // a far hand resting on the same pole closes round it too
       const [df, du] = [wanted.far[0] - wanted.near[0], wanted.far[1] - wanted.near[1]];
       const shares = arms.near.holds && !arms.far.holds && Math.abs(df * Math.cos(wanted.tool) - du * Math.sin(wanted.tool)) < 0.02 * height;
-      reachFor("near", wanted.near, wanted.tool, palms, Number(arms.near.holds), wanted.grip);
+      reachFor("near", wanted.near, wanted.tool, Math.max(palms, wanted.wave ?? 0), Number(arms.near.holds), wanted.grip);
       // the pole is wherever the near hand really got to
       const at = arms.near.grip.position;
       if (shares) reachFor("far", along([-at.x, at.y, at.z - (joint(`upperarm_r`).now.z * 0.45 - 0.05) * unit], wanted.tool, Math.hypot(df, du)), wanted.tool, palms, 1);
@@ -467,6 +546,7 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
       arms[side].holds = thing !== null;
       if (thing) arms[side].grip.add(thing);
     },
+    wall(z) { wall = z; },
     open(side, isOpen) { arms[side].isOpen = isOpen; },
     grips: { near: arms.near.grip, far: arms.far.grip },
   };

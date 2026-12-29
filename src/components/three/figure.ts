@@ -53,6 +53,8 @@ export interface Pose {
   readonly look: number;
   /** 1 lays both palms flat on what is in front of him. */
   readonly palms?: number;
+  /** 1 holds the near hand up with its palm to what is in front of him, to wave. */
+  readonly wave?: number;
   /** 1 is down on his knees; in between, he bends them. */
   readonly sit?: number;
   /** 1 closes the near hand on something small. */
@@ -83,6 +85,8 @@ export interface Figure {
   /** Puts something in a hand, or empties it. */
   give(side: Side, thing: THREE.Object3D | null): void;
   open(side: Side, isOpen: boolean): void;
+  /** Where the wall behind him is, so that his shadow stays on it when he steps away from it. */
+  wall(z: number): void;
   /** The middle of a hand, turned as what it holds. Measured in the group. */
   readonly grips: Readonly<Record<Side, THREE.Object3D>>;
 }
@@ -91,6 +95,7 @@ export const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
   near: mixReach(a.near, b.near, t),
   far: mixReach(a.far, b.far, t),
   palms: mix(a.palms ?? 0, b.palms ?? 0, t),
+  wave: mix(a.wave ?? 0, b.wave ?? 0, t),
   sit: mix(a.sit ?? 0, b.sit ?? 0, t),
   grip: mix(a.grip ?? 0, b.grip ?? 0, t),
   tool: mix(a.tool, b.tool, t),
@@ -101,10 +106,14 @@ export const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
 /** The walk is worked out for someone this tall, then scaled. */
 const MODEL = 3.05;
 
+/** A hand at rest hangs beside the hip, clear of the cloth. */
+const BESIDE = 0.055;
+export const hanging = ({ height }: Pick<Figure, "height">, side: Side, swing = 0): Reach => [(0.03 + swing) * height, 0.468 * height, (side === "near" ? BESIDE : -BESIDE) * height];
+
 /** Arms hang and swing against the legs. */
 export function strolling({ height }: Pick<Figure, "height">, distance: number, amount: number): Pose {
   const swing = Math.sin((distance / ((STEP * height) / MODEL)) * Math.PI) * 0.09 * amount;
-  return { near: [(0.05 + swing) * height, 0.468 * height], far: [(0.05 - swing) * height, 0.468 * height], tool: 0, lean: 0.03 * amount, look: 0 };
+  return { near: hanging({ height }, "near", swing), far: hanging({ height }, "far", -swing), tool: 0, lean: 0.03 * amount, look: 0 };
 }
 
 /** How far down on his knees someone must go before his hands reach a height. */

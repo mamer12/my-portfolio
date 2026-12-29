@@ -37,13 +37,14 @@ const STREET = -3.78;
 const SPAN = 13;
 /** How large they are while they go by. The same people row the boats, at their full height. */
 const GOING_BY = 0.88;
+/** Each way has a lane of its own and one pace, so nobody walks through anybody. */
 const PASSERS = [
-  { who: "traveller", height: 2.95, pace: 0.44, way: -1, z: -0.82, start: 1, tint: "#ffffff" },
-  { who: "youth", height: 2.62, pace: 0.62, way: 1, z: -0.58, start: 4.6, tint: "#ffd9a8" },
-  { who: "mason", height: 3.06, pace: 0.37, way: -1, z: -0.78, start: 6.2, tint: "#b9c4d8" },
-  { who: "student", height: 2.84, pace: 0.5, way: 1, z: -0.54, start: 9.4, tint: "#d8b48c" },
-  { who: "carver", height: 3.12, pace: 0.41, way: -1, z: -0.74, start: 10.9, tint: "#c9d6b4" },
-  { who: "traveller", height: 2.78, pace: 0.55, way: 1, z: -0.62, start: 12.2, tint: "#8fa7c9" },
+  { who: "traveller", height: 2.95, pace: 0.42, way: -1, z: -0.92, start: 1, tint: "#ffffff" },
+  { who: "youth", height: 2.62, pace: 0.55, way: 1, z: -0.4, start: 3, tint: "#ffd9a8" },
+  { who: "mason", height: 3.06, pace: 0.42, way: -1, z: -0.92, start: 5.3, tint: "#b9c4d8" },
+  { who: "student", height: 2.84, pace: 0.55, way: 1, z: -0.4, start: 7.3, tint: "#d8b48c" },
+  { who: "carver", height: 3.12, pace: 0.42, way: -1, z: -0.92, start: 9.7, tint: "#c9d6b4" },
+  { who: "traveller", height: 2.78, pace: 0.55, way: 1, z: -0.4, start: 11.6, tint: "#8fa7c9" },
 ] as const;
 
 // ---- one mark in the clay for each person who goes by
@@ -200,7 +201,7 @@ export async function makeArchiveActs(kit: Kit): Promise<ArchiveActs> {
       return { tool: BAR, near, far: along(near, BAR, 0.24), ...posture(near[0], near[1], TALL) };
     },
     // the mooring rope is off its post and hangs from one hand; the other arm waves them off
-    (_, time) => ({ tool: 0, lean: 0.08, near: [0.9, 3.12 + Math.sin(time * 3.2) * 0.05, Math.sin(time * 3.2) * 0.16], far: [0.74, 1.98, -0.06], look: 0.1 }),
+    (_, time) => ({ tool: 0, wave: 1, lean: 0.05, near: [0.72, 3.2 + Math.sin(time * 3.2) * 0.05, Math.sin(time * 3.2) * 0.16], far: [0.74, 1.98, -0.06], look: 0.1 }),
   ];
 
   await nextFrame();
