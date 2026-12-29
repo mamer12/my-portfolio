@@ -55,14 +55,6 @@ export const form: Shape<typeof en.form> = {
 
 export const cv: Shape<typeof en.cv> = {
   title: "السيرة الذاتية",
-  profile: "نبذة",
-  experience: "الخبرة العملية",
-  projects: "مشاريع شخصية",
-  skills: "المهارات",
-  academy: "شارات ودورات Anthropic Academy",
-  badge: "شارة، {date}",
-  course: "دورة مكتملة",
-  education: "الدراسة واللغات",
 };
 
 export const seo: Shape<typeof en.seo> = {

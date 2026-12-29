@@ -1,78 +1,144 @@
-import { academy, graduated, projects, roles, site, type Learning } from "@/lib/content";
-import { LOCALE, copyFor, type Lang } from "@/lib/i18n";
+import "@/styles/cv.css";
+import { academy, projects, roles, site, type Learning } from "@/lib/content";
+import { GENERAL_PLAN, NAMES, cvCopyFor, emphasise, pointsOf, unmarked, type Plan, type RoleId, type SkillGroup } from "@/lib/cv";
+import { copyFor, type Lang } from "@/lib/i18n";
 import { Bidi } from "@/components/ui/bidi";
+import { Icon } from "@/components/ui/icon";
 
-const bare = (url: string): string => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+/** Months written as in the dates of the jobs. */
+const MONTHS: Readonly<Record<Lang, string>> = { en: "en-US", ar: "ar-IQ-u-nu-latn" };
 
-function Course({ name, issued, url, lang }: Learning & { readonly lang: Lang }) {
-  const { cv } = copyFor(lang);
-  const day = new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-  const [before, after] = cv.badge.split("{date}");
-  const label = <bdi dir="ltr">{name}</bdi>;
+const Words = ({ text }: { readonly text: string }) => <Bidi text={unmarked(text)} />;
+
+function Contact({ lang }: { readonly lang: Lang }) {
+  const links = [
+    ["LinkedIn", site.socials.linkedin],
+    ["GitHub", site.socials.github],
+    [cvCopyFor(lang).labels.portfolio, site.url],
+  ];
   return (
-    <li className="cv-row">
-      {url ? <a href={url}>{label}</a> : <span>{label}</span>}
-      <span className="cv-soft">
-        {issued ? <>{before}<time dateTime={issued}>{day.format(new Date(issued))}</time>{after}</> : cv.course}
-      </span>
+    <ul className="cv-contact">
+      <li>{copyFor(lang).person.location}</li>
+      <li><a href={`mailto:${site.email}`} dir="ltr">{site.email}</a></li>
+      <li><a href={`tel:${site.phoneHref}`} dir="ltr">{site.phone}</a></li>
+      {links.map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}
+    </ul>
+  );
+}
+
+function Point({ text, strong }: { readonly text: string; readonly strong: readonly string[] }) {
+  return (
+    <li>
+      {emphasise(unmarked(text), strong).map((piece) =>
+        piece.strong ? <strong key={piece.text}><Bidi text={piece.text} /></strong> : <Bidi key={piece.text} text={piece.text} />)}
     </li>
   );
 }
 
-/** Source of the résumé PDFs. scripts/build-cv.mjs prints this page in each language. */
-export function Cv({ lang }: { readonly lang: Lang }) {
-  const { comma, cv, education, person, projects: made, roles: words, stack } = copyFor(lang);
+/** Always title, company, place, dates, then the points: hiring systems look for one pattern. */
+function Job({ id, lang, plan }: { readonly id: RoleId; readonly lang: Lang; readonly plan: Plan }) {
+  const { comma, roles: words } = copyFor(lang);
+  const { dates, points, strong, terms } = cvCopyFor(lang);
+  const { title, company, period, place, highlights } = words[id];
+  const names: readonly string[] = NAMES[id];
+  return (
+    <article>
+      <div className="cv-row">
+        <h3><Words text={`${title}${comma}${company}${comma.trimEnd()}`} /></h3>{" "}
+        <p className="cv-place">{place}</p>
+        <p className="cv-when">{dates(period)}</p>
+      </div>
+      <p className="cv-soft">{terms[id]}</p>
+      <ul className="cv-points">
+        {pointsOf(id, plan).map((point) => <Point key={point} text={points[point] ?? highlights[names.indexOf(point)]} strong={strong} />)}
+      </ul>
+    </article>
+  );
+}
+
+function Skill({ group, lang, plan }: { readonly group: SkillGroup; readonly lang: Lang; readonly plan: Plan }) {
+  const { comma, stack } = copyFor(lang);
+  const skill = group === "own" ? plan.own : cvCopyFor(lang).skills[group] ?? (group === "frontend" ? undefined : stack[group]);
+  if (!skill) return null;
+  return <p><strong>{skill.label}:</strong> <Words text={skill.items.join(comma)} /></p>;
+}
+
+function Course({ name, issued, url, lang }: Learning & { readonly lang: Lang }) {
+  const { labels } = cvCopyFor(lang);
+  const month = new Intl.DateTimeFormat(MONTHS[lang], { month: "short", year: "numeric", timeZone: "UTC" });
+  const label = <bdi dir="ltr">{name}</bdi>;
+  return (
+    <li className="cv-row">
+      <p>{url ? <a href={url}>{label}</a> : label}{copyFor(lang).comma}<Words text={issued ? labels.badge : labels.course} /></p>
+      {issued ? <time className="cv-when" dateTime={issued}>{month.format(new Date(issued))}</time> : null}
+    </li>
+  );
+}
+
+/** The paper itself. scripts/build-cv.mjs prints it. */
+export function Paper({ lang, plan = GENERAL_PLAN }: { readonly lang: Lang; readonly plan?: Plan }) {
+  const { comma, education, person, projects: made } = copyFor(lang);
+  const { graduated, labels } = cvCopyFor(lang);
   return (
     <div className="cv">
-      <h1>{person.name}</h1>
-      <p className="cv-role">{person.role}</p>
-      <p className="cv-soft">
-        <span className="cv-item">{person.location}</span>
-        {[site.email, site.phone, bare(site.url), bare(site.socials.github), bare(site.socials.linkedin)].map((item) => (
-          <span key={item} className="cv-item"><bdi dir="ltr">{item}</bdi></span>
-        ))}
-      </p>
+      <header>
+        <h1>{person.name}</h1>
+        <p className="cv-headline"><Words text={plan.headline ?? person.role} /></p>
+        <Contact lang={lang} />
+      </header>
 
-      <h2>{cv.profile}</h2>
-      <p><Bidi text={person.summary} /></p>
+      <section>
+        <h2>{labels.profile}</h2>
+        <p><Words text={plan.profile ?? person.summary} /></p>
+      </section>
 
-      <h2>{cv.experience}</h2>
-      {roles.map(({ id }) => {
-        const { title, company, period, terms, highlights } = words[id];
-        return (
-          <article key={id}>
-            <div className="cv-row">
-              <h3><Bidi text={`${title}${comma}${company}`} /></h3>
-              <p className="cv-soft">{period}</p>
-            </div>
-            <p className="cv-soft">{terms}</p>
-            <ul>{highlights.map((line) => <li key={line}><Bidi text={line} /></li>)}</ul>
+      <section>
+        <h2>{labels.experience}</h2>
+        {roles.map(({ id }) => <Job key={id} id={id} lang={lang} plan={plan} />)}
+      </section>
+
+      <section className="cv-skills">
+        <h2>{labels.skills}</h2>
+        {plan.skills.map((group) => <Skill key={group} group={group} lang={lang} plan={plan} />)}
+      </section>
+
+      <section>
+        <h2>{labels.projects}</h2>
+        {plan.projects.map((id) => projects.find((project) => project.id === id)).map((project) => project && (
+          <article key={project.id}>
+            <h3><a href={project.repo}>{project.title}</a></h3>
+            <p className="cv-soft"><Words text={project.stack.join(comma)} /></p>
+            <p><Words text={made[project.id].summary} /></p>
           </article>
-        );
-      })}
-
-      <h2>{cv.projects}</h2>
-      <ul>
-        {projects.map((project) => (
-          <li key={project.id}>
-            <strong>{project.title}</strong> (<Bidi text={project.stack.join(comma)} />). <Bidi text={made[project.id].summary} /> <bdi dir="ltr">{bare(project.repo)}</bdi>
-          </li>
         ))}
-      </ul>
+      </section>
 
-      <h2>{cv.skills}</h2>
-      {Object.values(stack).map(({ label, items }) => (
-        <p key={label}><strong>{label}:</strong> <Bidi text={items.join(comma)} /></p>
-      ))}
+      <section>
+        <h2>{labels.education}</h2>
+        <div className="cv-row">
+          <h3>{education.degree}{comma}{education.school}</h3>
+          <p className="cv-when">{graduated}</p>
+        </div>
+      </section>
 
-      <h2><Bidi text={cv.academy} /></h2>
-      <ul className="cv-plain">
-        {[...academy.badges, ...academy.courses].map((learning) => <Course key={learning.name} lang={lang} {...learning} />)}
-      </ul>
+      <section>
+        <h2>{labels.languages}</h2>
+        <p><Words text={education.languages} /></p>
+      </section>
 
-      <h2>{cv.education}</h2>
-      <p>{education.degree}{comma}{education.school}{comma}{graduated}</p>
-      <p>{education.languages}</p>
+      <section>
+        <h2>{labels.academy}</h2>
+        <ul>{[...academy.badges, ...academy.courses].map((learning) => <Course key={learning.name} lang={lang} {...learning} />)}</ul>
+      </section>
+    </div>
+  );
+}
+
+export function Cv({ lang }: { readonly lang: Lang }) {
+  return (
+    <div className="cv-page">
+      <a className="button" href={site.resumeUrl[lang]} download>{cvCopyFor(lang).labels.download}<Icon name="down" /></a>
+      <Paper lang={lang} />
     </div>
   );
 }

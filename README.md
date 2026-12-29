@@ -43,7 +43,7 @@ The EmailJS template receives `from_name`, `reply_to` and `message`.
 | `npm run stills` | Photographs the scenes for the pictures shown without 3D, and the share image |
 | `npm run art` | Draws the relief artwork into `public/art` |
 
-`cv`, `stills` and `test:site` need the site running, and use Google Chrome. `SITE_URL` points them at another address, `CV_BROWSER` at another browser. The résumé test reads the PDFs with `pdftotext` (Poppler) and is skipped without it.
+`cv`, `stills` and `test:site` need the site running, and use Google Chrome. `SITE_URL` points them at another address, `CV_BROWSER` at another browser. The résumé tests read the PDFs with `pdftotext` (Poppler), Ghostscript and `pypdfium2`, and skip the ones that are not installed. The words that only the résumé uses, and its order, are in `src/lib/cv`.
 
 The people and the horse are built in Blender: see `scripts/blender/build.sh` and `scripts/blender/horse.sh`.
 
