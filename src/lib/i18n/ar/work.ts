@@ -113,5 +113,5 @@ export const stack: Shape<typeof en.stack> = {
 export const education: Shape<typeof en.education> = {
   school: "كلية الرافدين الجامعة",
   degree: "بكالوريوس هندسة برمجيات",
-  languages: "العربية (اللغة الأم)، الإنجليزية (مستوى مهني)",
+  languages: "العربية (اللغة الأم)، الإنجليزية (C1، مستوى مهني)",
 };

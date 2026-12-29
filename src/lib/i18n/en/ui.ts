@@ -53,17 +53,9 @@ export const form = {
   write: "Write an email",
 } as const;
 
-/** `{date}` is the day a badge was issued. */
+/** The other words of the CV are in lib/cv. */
 export const cv = {
   title: "CV",
-  profile: "Profile",
-  experience: "Experience",
-  projects: "Personal projects",
-  skills: "Skills",
-  academy: "Badges and courses, Anthropic Academy",
-  badge: "Badge, issued {date}",
-  course: "Completed course",
-  education: "Education and languages",
 } as const;
 
 export const seo = {

@@ -113,5 +113,5 @@ export const education = {
   school: "Al Rafidain University College",
   degree: "B.Sc. Software Engineering",
   /** The CV's line. */
-  languages: "Arabic (native), English (professional working proficiency)",
+  languages: "Arabic (native), English (C1, professional working proficiency)",
 } as const;

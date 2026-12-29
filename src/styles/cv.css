@@ -1,0 +1,268 @@
+/* the CV: a sheet of paper on screen, two A4 pages in print. Loaded on the CV pages only. */
+.cv-page {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-4);
+  padding: calc(var(--nav-h) + var(--s-4)) var(--margin) var(--s-5);
+}
+
+body:has(.cv) .nav {
+  background: var(--bg);
+}
+
+body:has(.cv) .nav::before {
+  display: none;
+}
+
+.cv {
+  /* the site's gold, dark enough to read on white and as a clear grey in black and white */
+  --gold: #875600;
+  --ink: #14172a;
+  --ink-soft: #4a5068;
+  --rule: #c9ccd8;
+  --cv-text: 1rem;
+  --cv-lh: 1.55;
+  --cv-gap: 0.3rem;
+  --cv-section: 2.1rem;
+  --cv-job: 1.5rem;
+  --cv-name-lh: 1.12;
+  width: 100%;
+  max-width: 60rem;
+  padding: clamp(24px, 6vw, 72px);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font-size: var(--cv-text);
+  line-height: var(--cv-lh);
+}
+
+:lang(ar) .cv {
+  --cv-lh: 1.8;
+  --cv-name-lh: 1.45;
+}
+
+.cv :is(p, li, h1, h2, h3) {
+  max-width: none;
+  color: inherit;
+  letter-spacing: 0;
+}
+
+.cv :is(h2, h3, strong) {
+  font-weight: 600;
+}
+
+.cv h1 {
+  font-size: 2.5em;
+  font-weight: 600;
+  line-height: var(--cv-name-lh);
+}
+
+.cv .cv-headline {
+  margin-block-start: 0.25em;
+  color: var(--gold);
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.cv-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.35em;
+  margin-block-start: 0.7em;
+}
+
+.cv a {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+.cv a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.cv section {
+  margin-block-start: var(--cv-section);
+}
+
+.cv h2 {
+  margin-block-end: 0.55em;
+  padding-block-end: 0.28em;
+  border-block-end: 1px solid var(--rule);
+  color: var(--gold);
+  font-size: 1.2em;
+  line-height: 1.3;
+}
+
+.cv h3 {
+  font-size: 1.06em;
+  line-height: 1.4;
+}
+
+.cv article + article {
+  margin-block-start: var(--cv-job);
+}
+
+/* one line for a hiring system to read, with the dates in a column of their own */
+.cv-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3em;
+}
+
+.cv .cv-place,
+.cv .cv-soft {
+  color: var(--ink-soft);
+}
+
+.cv-when {
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.cv .cv-points {
+  margin-block-start: var(--cv-gap);
+  padding-inline-start: 1.15em;
+  list-style: disc;
+}
+
+.cv-points li + li {
+  margin-block-start: var(--cv-gap);
+}
+
+.cv-points li::marker {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+/* a term is not cut at its hyphen */
+.cv-skills bdi {
+  white-space: nowrap;
+}
+
+.cv-skills p + p {
+  margin-block-start: var(--cv-gap);
+}
+
+@media (hover: hover) {
+  .cv a:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@media (max-width: 799px) {
+  .cv-page {
+    padding-inline: 0;
+  }
+
+  .cv {
+    --cv-text: 1.0625rem;
+    --cv-gap: 0.5rem;
+    --cv-section: 2.4rem;
+    --cv-job: 2rem;
+    padding: 28px 20px 40px;
+    border-radius: 0;
+  }
+
+  .cv h1 {
+    font-size: 2.1em;
+  }
+
+  .cv-contact {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+    gap: 0 1.4em;
+  }
+
+  .cv-contact li:nth-child(-n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .cv-contact a,
+  .cv h3 a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+  }
+
+  .cv .cv-row {
+    display: block;
+  }
+
+  .cv .cv-row :is(h3, .cv-place) {
+    display: inline;
+  }
+
+  .cv .cv-row .cv-when {
+    display: block;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .cv .cv-row + .cv-row {
+    margin-block-start: 0.8rem;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 14mm 16mm 13mm;
+}
+
+@media print {
+  .cv-page {
+    display: block;
+    padding: 0;
+  }
+
+  .cv-page > .button {
+    display: none;
+  }
+
+  .cv {
+    --cv-text: 9.6pt;
+    --cv-lh: 1.46;
+    --cv-gap: 1mm;
+    --cv-section: 5.8mm;
+    --cv-job: 4.6mm;
+    max-width: none;
+    padding: 0;
+    /* some programs read joined letters backwards */
+    font-variant-ligatures: none;
+  }
+
+  :lang(ar) .cv {
+    --cv-lh: 1.62;
+    --cv-gap: 0.7mm;
+    --cv-section: 5mm;
+    --cv-job: 4mm;
+  }
+
+  /* a letter, not a drawn dot, so that a program reading the file sees a list */
+  .cv .cv-points {
+    list-style: "•  ";
+  }
+
+  .cv h1 {
+    font-size: 25pt;
+  }
+
+  .cv h2 {
+    break-after: avoid;
+  }
+
+  .cv :is(article, .cv-row, .cv-skills p) {
+    break-inside: avoid;
+  }
+
+  .cv :is(p, li) {
+    orphans: 2;
+    widows: 2;
+  }
+}

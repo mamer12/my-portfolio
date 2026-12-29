@@ -56,10 +56,9 @@ test("every public file that is named exists", async () => {
   for (const path of named) if (!redirected.includes(path)) await assert.doesNotReject(access(new URL(`public${path}`, ROOT)), path);
 });
 
-/* ---------- the printed résumés: npm run cv makes them again after a change of copy ---------- */
+/* ---------- the printed résumés: tests/cv.test.mjs reads them in full ---------- */
 
 /** Facts and figures only: the résumé may word and arrange them in its own way. */
-const bare = (words) => words.normalize("NFKC").replace(/[\s\u00ad\u200e\u200f\u2060-\u2069-]+/g, "").toLowerCase();
 const numbers = (words) => new Set([...words.normalize("NFKC").matchAll(/\d[\d,]*/g)].map(([digits]) => digits.replace(/,$/, "")));
 const printed = async (lang) => (await promisify(execFile)("pdftotext", ["-layout", new URL(`public${site.resumeUrl[lang]}`, ROOT).pathname, "-"])).stdout;
 const skip = await printed("en").then(() => false, () => "pdftotext (poppler) is not installed");
@@ -73,11 +72,6 @@ for (const lang of LANGS) {
     assert.deepEqual([...wanted].filter((figure) => !paper.has(figure)), [], "The PDF is older than the copy: npm run cv");
   });
 }
-test("the English résumé file names every employer and job", { skip }, async () => {
-  const { roles } = copyFor("en");
-  const paper = bare(await printed("en"));
-  for (const { short, title } of Object.values(roles)) for (const fact of [short, title]) assert.ok(paper.includes(bare(fact)), fact);
-});
 test("the résumé files claim nothing Mustafa took back", { skip }, async () => {
   for (const lang of LANGS) assert.doesNotMatch(await printed(lang), /monolith|to the cloud/i);
 });
