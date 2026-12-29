@@ -1,113 +1,126 @@
 import type { Metadata } from "next";
 import { site } from "@/lib/content";
+import { LANGS, copyFor, pathFor, type Lang } from "@/lib/i18n";
 
-const title = `${site.name} — Senior Backend & AI Engineer | Microservices, Event-Driven Systems, AI-Native Development`;
+const OG_LOCALE: Readonly<Record<Lang, string>> = { en: "en_GB", ar: "ar_IQ" };
 
-const description =
-  "Senior Backend & AI Engineer with six years building production systems across telecom and fintech. Currently serving a 10M+ subscriber base at Zain Iraq. Python/FastAPI and Node.js/TypeScript microservices, event pipelines at 10,000+ messages per second, PostgreSQL at scale, and AI-native engineering with Claude Code, Gemini, and Codex.";
+const address = (lang: Lang, page: string): string => `${site.url}${pathFor(lang, page)}`.replace(/\/$/, "");
 
-const keywords = [
-  "Senior Backend Engineer",
-  "AI Engineer",
-  "AI-Native Developer",
-  "Claude Code",
-  "LLM Pipelines",
-  "Backend Engineer Iraq",
-  "FastAPI Developer",
-  "Python Backend Engineer",
-  "Node.js Engineer",
-  "Microservices Architect",
-  "Event-Driven Architecture",
-  "PostgreSQL Expert",
-  "Kafka Engineer",
-  "Data Migration Engineer",
-  "Baghdad Software Engineer",
-  "Fintech Backend Engineer",
-  "Telecom Systems Engineer",
-  "ERP Integration",
-  "BPMN Workflow Automation",
-  "Loan Management Systems",
-  site.name,
-  site.altName,
-];
-
-export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  title: {
-    default: title,
-    template: `%s | ${site.name}`,
+/** The address of a page for search engines, and the same page in every language. Readers of neither get English. */
+export const addressesOf = (lang: Lang, page: string): NonNullable<Metadata["alternates"]> => ({
+  canonical: address(lang, page),
+  languages: {
+    ...Object.fromEntries(LANGS.map((one) => [one, address(one, page)])),
+    "x-default": address("en", page),
   },
-  description,
-  keywords: keywords.join(", "),
-  applicationName: `${site.name} — Portfolio`,
-  authors: [{ name: site.name, url: site.url }],
-  creator: site.name,
-  publisher: site.name,
-  category: "technology",
-  formatDetection: {
-    email: false,
-    address: false,
-    telephone: false,
-  },
-  openGraph: {
-    type: "profile",
-    locale: "en_US",
-    alternateLocale: ["ar_IQ", "ar_AE", "ar_SA"],
-    url: site.url,
-    title,
+});
+
+interface Card {
+  readonly title: string;
+  readonly description: string;
+  readonly type?: "profile" | "website";
+}
+
+/** What a shared link shows. A page that names its own card must name all of it: Next does not merge the parts. */
+function cardFor(lang: Lang, page: string, { title, description, type = "website" }: Card): Pick<Metadata, "openGraph" | "twitter"> {
+  const { comma, person } = copyFor(lang);
+  const picture = `${site.url}/og-image.jpg`;
+  return {
+    openGraph: {
+      type,
+      locale: OG_LOCALE[lang],
+      alternateLocale: LANGS.filter((one) => one !== lang).map((one) => OG_LOCALE[one]),
+      url: address(lang, page),
+      title,
+      description,
+      siteName: person.name,
+      images: [{ url: picture, width: 1200, height: 630, alt: `${person.name}${comma}${person.role}` }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [picture], creator: "@mamer12" },
+  };
+}
+
+export function metadataFor(lang: Lang): Metadata {
+  const { person, seo } = copyFor(lang);
+  const title = `${person.name} | ${person.role}`;
+  const { description } = seo;
+  return {
+    metadataBase: new URL(site.url),
+    title: {
+      default: title,
+      template: `%s | ${person.name}`,
+    },
     description,
-    siteName: site.name,
-    images: [
-      {
-        url: `${site.url}/og-image.jpg`,
-        width: 1200,
-        height: 630,
-        alt: `${site.name} — Senior Backend & AI Engineer`,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-    images: [`${site.url}/og-image.jpg`],
-    creator: "@mamer12",
-  },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+    applicationName: person.name,
+    authors: [{ name: person.name, url: site.url }],
+    creator: person.name,
+    publisher: person.name,
+    category: "technology",
+    formatDetection: {
+      email: false,
+      address: false,
+      telephone: false,
+    },
+    ...cardFor(lang, "/", { title, description, type: "profile" }),
+    robots: {
       index: true,
       follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-video-preview": -1,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
     },
-  },
-  icons: {
-    icon: [
-      { url: "/favicon.ico" },
-      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-    ],
-    apple: [
-      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
-  },
-  manifest: "/site.webmanifest",
-  alternates: {
-    canonical: site.url,
-    languages: {
-      "en-US": site.url,
-      "ar-IQ": site.url,
-      "ar-AE": site.url,
-      "ar-SA": site.url,
-      ar: site.url,
+    icons: {
+      icon: [
+        { url: "/favicon.ico" },
+        { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+        { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      ],
+      apple: [
+        { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      ],
     },
-  },
-  verification: {
-    google: "t4Ta58_fANjak8Ye7Nn8e_sYeUBkLg38KPl2BY8oQIA",
-  },
+    manifest: "/site.webmanifest",
+    alternates: addressesOf(lang, "/"),
+    verification: {
+      google: "t4Ta58_fANjak8Ye7Nn8e_sYeUBkLg38KPl2BY8oQIA",
+    },
+  };
+}
+
+const pageTitle = (lang: Lang, title: string): string => `${title} | ${copyFor(lang).person.name}`;
+
+/** The résumé page is only there to be printed. */
+export function cvMetadata(lang: Lang): Metadata {
+  const { cv, seo } = copyFor(lang);
+  return {
+    title: cv.title,
+    description: seo.description,
+    robots: { index: false, follow: false },
+    alternates: addressesOf(lang, "/cv"),
+    ...cardFor(lang, "/cv", { title: pageTitle(lang, cv.title), description: seo.description }),
+  };
+}
+
+export function privacyMetadata(lang: Lang): Metadata {
+  const { title, description } = copyFor(lang).privacy;
+  return {
+    title,
+    description,
+    alternates: addressesOf(lang, "/privacy"),
+    ...cardFor(lang, "/privacy", { title: pageTitle(lang, title), description }),
+  };
+}
+
+/** A page that does not exist is nobody's other language and has nothing to share. Next adds "noindex" to it by itself. */
+export const missingMetadata: Metadata = {
+  title: { absolute: LANGS.map((lang) => copyFor(lang).ui.missing.title).join(" | ") },
+  alternates: {},
+  openGraph: null,
+  twitter: null,
 };
 
 export const viewport = {
@@ -115,5 +128,5 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#08090a" }],
+  themeColor: "#060817",
 };

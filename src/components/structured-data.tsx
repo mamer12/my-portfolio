@@ -1,27 +1,28 @@
-import { education, roles, site, stackGroups } from "@/lib/content";
+import { academy, roles, site } from "@/lib/content";
+import { copyFor, pathFor, type Lang } from "@/lib/i18n";
 
 /**
  * JSON-LD for the page.
  *
- * Everything here is derived from `content.ts`, so the schema cannot drift from
+ * Everything here is derived from `content.ts` and `i18n`, so the schema cannot drift from
  * what the page actually says. `alternateName` keeps the CV transliteration
- * discoverable without changing the display name.
+ * discoverable without changing the display name. Both languages describe the same person.
  */
-export function StructuredData() {
-  const knowsAbout = stackGroups.flatMap((group) => group.items);
+export function StructuredData({ lang }: { readonly lang: Lang }) {
+  const { education, person: words, roles: jobs, seo, stack } = copyFor(lang);
+  const home = `${site.url}${pathFor(lang, "/")}`.replace(/\/$/, "");
+  const knowsAbout = Object.values(stack).flatMap(({ items }) => items);
 
   const person = {
     "@context": "https://schema.org",
     "@type": "Person",
     "@id": `${site.url}/#person`,
-    name: site.name,
-    alternateName: site.altName,
-    jobTitle: site.role,
-    url: site.url,
+    name: words.name,
+    alternateName: [site.name, site.arabicName, site.altName].filter((name) => name !== words.name),
+    jobTitle: words.role,
+    url: home,
     email: `mailto:${site.email}`,
-    telephone: site.phone.replace(/\s/g, ""),
-    description:
-      "Senior Backend & AI Engineer with six years building production systems across telecom and fintech, currently serving a 10M+ subscriber base at Zain Iraq. Works AI-native with Claude Code, Gemini, and Codex.",
+    description: seo.person,
     address: {
       "@type": "PostalAddress",
       addressLocality: "Baghdad",
@@ -43,62 +44,48 @@ export function StructuredData() {
         addressCountry: "IQ",
       },
     },
+    hasCredential: academy.badges.map(({ name, issued, url }) => ({
+      "@type": "EducationalOccupationalCredential",
+      credentialCategory: "badge",
+      name,
+      dateCreated: issued,
+      provider: { "@type": "Organization", name: academy.name },
+      ...(url ? { url } : {}),
+    })),
     worksFor: {
       "@type": "Organization",
-      name: roles[0].company,
+      name: jobs[roles[0].id].company,
     },
-    hasOccupation: roles.map((role) => ({
+    hasOccupation: roles.map(({ id }) => ({
       "@type": "Occupation",
-      name: role.title,
+      name: jobs[id].title,
       occupationLocation: {
         "@type": "Place",
-        name: role.location,
+        name: jobs[id].place,
       },
-      description: role.summary,
+      description: jobs[id].summary,
     })),
   };
 
   const website = {
     "@context": "https://schema.org",
     "@type": "WebSite",
-    "@id": `${site.url}/#website`,
-    name: `${site.name} — Portfolio`,
-    url: site.url,
-    description:
-      "Portfolio of a senior backend and AI engineer working on microservices, event-driven systems, LLM pipelines, and data at scale.",
-    inLanguage: ["en", "ar"],
+    "@id": `${home}/#website`,
+    name: words.name,
+    url: home,
+    description: seo.website,
+    inLanguage: lang,
     author: { "@id": `${site.url}/#person` },
-  };
-
-  const service = {
-    "@context": "https://schema.org",
-    "@type": "ProfessionalService",
-    name: `${site.name} — Backend & AI Engineering`,
-    description:
-      "Backend, platform, and AI engineering: microservices, event-driven pipelines, PostgreSQL data architecture, LLM systems, and zero-downtime migrations.",
-    provider: { "@id": `${site.url}/#person` },
-    areaServed: "Worldwide",
-    serviceType: [
-      "Backend Development",
-      "Microservices Architecture",
-      "Event-Driven Architecture",
-      "Database Design and Migration",
-      "API Gateway Design",
-      "System Integration",
-      "AI-Native Development",
-      "LLM Pipeline Engineering",
-      "Agentic Workflow Design",
-    ],
   };
 
   return (
     <>
-      {[person, website, service].map((schema, index) => (
+      {[person, website].map((schema, index) => (
         <script
           key={index}
           type="application/ld+json"
-          // Static, developer-authored objects — no user input reaches this.
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          // "<" is escaped, so no text can ever close this element early
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replaceAll("<", "\\u003c") }}
         />
       ))}
     </>

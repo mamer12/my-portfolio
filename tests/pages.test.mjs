@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { access, readFile, readdir } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { test } from "node:test";
+import { load } from "./load.mjs";
+
+const ROOT = new URL("../", import.meta.url);
+const text = (path) => readFile(new URL(path, ROOT), "utf8");
+const [meta, { copyFor }, content, { default: sitemap }] = await Promise.all(["app/metadata", "lib/i18n", "lib/content", "app/sitemap"].map((path) => load(path)));
+const { site } = content;
+const LANGS = ["en", "ar"];
+
+test("each page names itself, not the first page, to search engines and in shared links", () => {
+  for (const lang of LANGS) {
+    const base = lang === "ar" ? "/ar" : "";
+    for (const [page, data] of [["", meta.metadataFor(lang)], ["/cv", meta.cvMetadata(lang)], ["/privacy", meta.privacyMetadata(lang)]]) {
+      const address = `${site.url}${base}${page}`;
+      assert.equal(data.alternates.canonical, address);
+      assert.equal(data.openGraph.url, address);
+      assert.equal(data.openGraph.title, data.twitter.title);
+      assert.equal(data.openGraph.description, data.twitter.description);
+      assert.equal(data.openGraph.locale, lang === "ar" ? "ar_IQ" : "en_GB");
+      assert.deepEqual(data.alternates.languages, { en: `${site.url}${page}`, ar: `${site.url}/ar${page}`, "x-default": `${site.url}${page}` });
+    }
+    assert.ok(meta.privacyMetadata(lang).openGraph.title.startsWith(copyFor(lang).privacy.title));
+    assert.ok(meta.cvMetadata(lang).openGraph.title.startsWith(copyFor(lang).cv.title));
+  }
+});
+test("a missing page has no canonical address, no other language and nothing to share", () => {
+  assert.deepEqual(meta.missingMetadata.alternates, {});
+  assert.equal(meta.missingMetadata.openGraph, null);
+  for (const lang of LANGS) assert.ok(meta.missingMetadata.title.absolute.includes(copyFor(lang).ui.missing.title));
+});
+test("the site map lists the public pages in both languages, and not the résumé page", () => {
+  assert.deepEqual(sitemap().map(({ url }) => url), ["", "/ar", "/privacy", "/ar/privacy"].map((path) => `${site.url}${path}`));
+});
+test("one theme colour everywhere", async () => {
+  const manifest = JSON.parse(await text("public/site.webmanifest"));
+  const [, background] = (await text("src/styles/tokens.css")).match(/--bg: (#\w+)/);
+  assert.deepEqual([manifest.theme_color, manifest.background_color, meta.viewport.themeColor], [background, background, background]);
+});
+test("places in the structured data are places", () => {
+  assert.deepEqual(content.roles.map(({ id }) => copyFor("en").roles[id].place), ["Baghdad, Iraq", "Baghdad, Iraq", "Baghdad, Iraq", "United States"]);
+  assert.deepEqual(content.roles.map(({ id }) => copyFor("ar").roles[id].place), ["بغداد، العراق", "بغداد، العراق", "بغداد، العراق", "الولايات المتحدة"]);
+});
+
+/** Every file the pages, styles and manifest ask for by a fixed name. The 3D builds other names from parts. */
+test("every public file that is named exists", async () => {
+  const files = (await readdir(new URL("src/", ROOT), { recursive: true })).filter((file) => /\.(tsx?|css)$/.test(file));
+  const sources = await Promise.all([...files.map((file) => `src/${file}`), "public/site.webmanifest", "next.config.ts"].map(text));
+  const named = new Set(sources.flatMap((source) => [...source.matchAll(/["'(](\/(?:art|assets|cursors|people|work)\/[\w./-]+\.\w+|\/[\w-]+\.(?:png|ico|jpg|webmanifest))["')]/g)].map(([, path]) => path)));
+  for (const { image, video } of content.projects) [image, `${video}.mp4`].forEach((path) => named.add(path));
+  assert.ok(named.size > 12);
+  const redirected = ["/assets/files/MustafaAmer.pdf", "/assets/files/CV.pdf"];
+  for (const path of named) if (!redirected.includes(path)) await assert.doesNotReject(access(new URL(`public${path}`, ROOT)), path);
+});
+
+/* ---------- the printed résumés: npm run cv makes them again after a change of copy ---------- */
+
+/** Facts and figures only: the résumé may word and arrange them in its own way. */
+const bare = (words) => words.normalize("NFKC").replace(/[\s\u00ad\u200e\u200f\u2060-\u2069-]+/g, "").toLowerCase();
+const numbers = (words) => new Set([...words.normalize("NFKC").matchAll(/\d[\d,]*/g)].map(([digits]) => digits.replace(/,$/, "")));
+const printed = async (lang) => (await promisify(execFile)("pdftotext", ["-layout", new URL(`public${site.resumeUrl[lang]}`, ROOT).pathname, "-"])).stdout;
+const skip = await printed("en").then(() => false, () => "pdftotext (poppler) is not installed");
+
+for (const lang of LANGS) {
+  test(`${lang}: every figure and year of the work is in the résumé file`, { skip }, async () => {
+    const { roles } = copyFor(lang);
+    const paper = numbers(await printed(lang));
+    const wanted = numbers(Object.values(roles).flatMap(({ period, highlights }) => [period, ...highlights]).concat(content.graduated).join(" \n "));
+    assert.ok(wanted.size > 8);
+    assert.deepEqual([...wanted].filter((figure) => !paper.has(figure)), [], "The PDF is older than the copy: npm run cv");
+  });
+}
+test("the English résumé file names every employer and job", { skip }, async () => {
+  const { roles } = copyFor("en");
+  const paper = bare(await printed("en"));
+  for (const { short, title } of Object.values(roles)) for (const fact of [short, title]) assert.ok(paper.includes(bare(fact)), fact);
+});
+test("the résumé files claim nothing Mustafa took back", { skip }, async () => {
+  for (const lang of LANGS) assert.doesNotMatch(await printed(lang), /monolith|to the cloud/i);
+});
