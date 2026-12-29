@@ -19,6 +19,8 @@ const CHAIN = { fore: ["humerus", "radius", "cannon", "pastern", "hoof"], hind: 
 const TOE = { fore: 0.09, hind: 0.085 } as const;
 /** Middle of the tread of a stirrup, on the near side. Must match scripts/blender/horse_tack.py */
 const TREAD = { x: -0.165, y: 0.757, z: 0.33 } as const;
+/** The leathers are taken up this much, so his knees bend and he is seen to sit. */
+export const TAKEN_UP = 0.1;
 /** How far the upper lid comes down. */
 const LID = 0.68;
 const TAILS = 6;
@@ -158,6 +160,13 @@ export async function makeHorse(kit: Kit, unit: number, shade: THREE.Material): 
   model.rotation.y = -Math.PI / 2;
   form.add(model);
   group.add(form);
+  form.updateMatrixWorld(true);
+  form.traverse((bone) => {
+    if (!(bone instanceof THREE.Bone) || !bone.name.startsWith("stirrup_") || !bone.parent) return;
+    const higher = bone.getWorldPosition(new THREE.Vector3());
+    higher.y += TAKEN_UP;
+    bone.position.copy(bone.parent.worldToLocal(higher));
+  });
   const bones = readBones(form, "horse");
   const { joint, pose, carry } = bones;
   form.scale.setScalar(unit);
@@ -172,7 +181,7 @@ export async function makeHorse(kit: Kit, unit: number, shade: THREE.Material): 
   form.add(contacts.spots);
   const legs = LEGS.map((leg) => readLeg(bones, leg));
   const sides = <T,>(make: (side: "l" | "r", out: number) => T): Record<"l" | "r", T> => ({ l: make("l", 1), r: make("r", -1) });
-  const treads = sides((side, out) => new THREE.Vector3(TREAD.x, TREAD.y, TREAD.z * out).sub(joint(`stirrup_${side}`).at));
+  const treads = sides((side, out) => new THREE.Vector3(TREAD.x, TREAD.y + TAKEN_UP, TREAD.z * out).sub(joint(`stirrup_${side}`).at));
 
   return {
     group,

@@ -242,3 +242,7 @@ export function build(kit: Kit, parts: readonly Part[], wallGap = 1): THREE.Grou
   group.add(new THREE.Mesh(geometry, matter(kit)), shadow);
   return group;
 }
+
+/** The people and their things press a flat shadow on a wall behind them: their only ShaderMaterial. */
+export const hideWallShadow = (thing: THREE.Object3D): void =>
+  thing.traverse((one) => { if (one instanceof THREE.Mesh && one.material instanceof THREE.ShaderMaterial) one.visible = false; });

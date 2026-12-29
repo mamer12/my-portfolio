@@ -31,12 +31,12 @@ const scribe: Worker = { at: [2.1, BANK, 0.35], height: TALL };
 /** The great tablets end here. */
 const TABLET_FOOT = -0.2;
 
-// ---- people go by along the quay, behind the plinth and the scribe. As on the seals of Uruk, he is drawn larger than they are
+// ---- people go by along the quay, behind the plinth and the scribe. They are a little further away, and a little smaller
 /** The ground far below, seen when the view looks down or the screen is tall. */
 const STREET = -3.78;
 const SPAN = 13;
 /** How large they are while they go by. The same people row the boats, at their full height. */
-const GOING_BY = 0.6;
+const GOING_BY = 0.88;
 const PASSERS = [
   { who: "traveller", height: 2.95, pace: 0.44, way: -1, z: -0.82, start: 1, tint: "#ffffff" },
   { who: "youth", height: 2.62, pace: 0.62, way: 1, z: -0.58, start: 4.6, tint: "#ffd9a8" },

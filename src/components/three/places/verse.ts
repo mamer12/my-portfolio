@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { loadProps } from "../cutout";
 import { makeDust, mix, type Kit, type MakePlace, type View } from "../kit";
-import { matter, merge } from "../matter";
+import { hideWallShadow, matter, merge } from "../matter";
 import { makePlaque } from "../plaque";
 import { dune } from "../props/sky";
 import { makeRider } from "../rider";
@@ -18,7 +18,7 @@ const STOP = { wide: 1.5, phone: 0.32 } as const;
 const BANK = 0.42;
 const SAND = "#c79a5e";
 /** The crescent: where it hangs once it has risen. */
-const MOON = { wide: 0.46, at: [2.5, 1.72], phone: [-0.72, 1.02] } as const;
+const MOON = { away: 3.6, wide: 0.46, at: [2.5, 1.72], phone: [-0.72, 1.02] } as const;
 
 /** Dunes, the farthest first: how far back, how wide and high, where the middle is, and how much of the night is on them. */
 const DUNES = [
@@ -115,6 +115,7 @@ export const makeVerse: MakePlace = async (kit) => {
   const [plaque, room, rider, prop] = await Promise.all([makePlaque(kit), makeRoom(kit, undefined, { lampFixed: true }), makeRider(kit, 2.55, FLOOR + BANK), loadProps(kit, 0.3)]);
   const { scene, camera, lamp } = room;
   const moon = prop("moon", MOON.wide);
+  hideWallShadow(moon); // it hangs in the sky
   const dunes = makeDunes(kit);
   const dust = makeDust(kit, "#ffb85c");
   const few = kit.small ? 0.5 : 1;
@@ -143,7 +144,9 @@ export const makeVerse: MakePlace = async (kit) => {
     lamp.intensity = mix(15, 21, night);
     lamp.position.set(stop + mix(1.5, 1.2, tall) + x * 2, 0.3 - y, 2.3);
     stars.points.visible = night > 0;
-    moon.position.set(mix(MOON.at[0], MOON.phone[0], tall), mix(FLOOR + 0.9, mix(MOON.at[1], MOON.phone[1], tall), smooth(p, WORDS[1] + 0.005, WORDS[1] + 0.085)), -1.5);
+    // it climbs in from beyond the edge of the picture, on the arc a moon takes, and never crosses the horse
+    const risen = smooth(p, WORDS[1] + 0.005, WORDS[1] + 0.085);
+    moon.position.set(mix(MOON.at[0], MOON.phone[0], tall) + (1 - risen) * MOON.away, mix(MOON.at[1], MOON.phone[1], tall) - (1 - risen) ** 2 * 0.9, -1.5);
     moon.visible = p > WORDS[1];
     return night;
   };
