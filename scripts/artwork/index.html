@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@500&family=Aref+Ruqaa:wght@700&family=Noto+Sans+Cuneiform&display=block" rel="stylesheet">
+<script type="module">
+import * as F from './frieze.js'; import * as A from './pieces.js'; import * as C from './figures.js'; import * as R from './props.js'; import * as L from './places.js';
+window.layout=R.layout;
+await Promise.all([document.fonts.load('100px "Noto Sans Cuneiform"','𒌋𒁹'),document.fonts.load('500 40px Alexandria','Aa'),document.fonts.load('700 40px "Aref Ruqaa"','الخيل')]);
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d',{willReadFrequently:true})]};
+function paint(draw,w,h,W,H,clear){const[c,g]=canvas(W,H);if(!clear){g.fillStyle='#000';g.fillRect(0,0,W,H)}g.scale(W/w,H/h);g.lineCap='round';g.lineJoin='round';draw(g);return c}
+/** Slope in red and green, height in blue. `soft` sets how round the relief is, in drawing pixels. */
+function shape(draw,w,h,W,H,soft=[1.6,9,20]){F.setGlaze(false);const K=W/w,src=paint(draw,w,h,W,H),n=W*H;
+ const read=s=>{const[,g]=canvas(W,H);g.filter=`blur(${s*K}px)`;g.drawImage(src,0,0);return g.getImageData(0,0,W,H).data};
+ const[a,b,c]=soft.map(read),z=new Float32Array(n);for(let i=0;i<n;i++){const e=a[i*4]/255;z[i]=e*e*(3-2*e)*(.42+.36*b[i*4]/255+.22*c[i*4]/255)}
+ const[out,g]=canvas(W,H),im=g.createImageData(W,H),o=im.data,q=v=>128+v*420*K;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;o[i*4]=q(z[y*W+Math.min(W-1,x+1)]-z[y*W+Math.max(0,x-1)]);o[i*4+1]=q(z[Math.max(0,y-1)*W+x]-z[Math.min(H-1,y+1)*W+x]);o[i*4+2]=z[i]*255;o[i*4+3]=255}
+ g.putImageData(im,0,0);return out.toDataURL('image/png')}
+function colour(draw,w,h,W,H){F.setGlaze(true);const c=paint(draw,w,h,W,H);F.setGlaze(false);return c.toDataURL('image/png')}
+function painted(draw,w,h,W,HH){C.setColour(true);const c=paint(draw,w,h,W,HH,true);C.setColour(false);return c.toDataURL('image/png')}
+window.bake=(job)=>{if(job.kind==='words')return{plain:A.verseWords(job.lines,canvas)};if(job.kind==='figure'){const d=L.PLACES[job.name]??(job.name==='props'?R.props:job.name==='door'?R.door:C.figure(job.name)),[w,h,W,HH]=job.size;const paint=painted(d,w,h,W,HH),relief=shape(d,w,h,W,HH,job.soft);return{shape:relief,paint}}const d=job.kind==='panel'?F.panel(job.name,job.signs):job.kind==='tablet'?A.tablet(job.signs,job.seed):job.kind==='stele'?A.stele(job.groups):job.kind==='verse'?A.verse(job.lines):A[job.kind];
+ const[w,h,W,H]=job.size;return{shape:shape(d,w,h,W,H,job.soft),glaze:job.glaze?colour(d,w,h,job.glaze[0],job.glaze[1]):null}};
+window.ready=true;
+</script>

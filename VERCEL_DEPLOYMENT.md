@@ -32,9 +32,9 @@ git push origin main
    
    | Name | Value |
    |------|-------|
-   | `NEXT_PUBLIC_EMAILJS_SERVICE_ID` | `service_rzwzhri` |
-   | `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID` | `template_59rqtm6` |
-   | `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY` | `8YDFEnFQFZOMFojLI` |
+   | `NEXT_PUBLIC_EMAILJS_SERVICE_ID` | `your_service_id` |
+   | `NEXT_PUBLIC_EMAILJS_TEMPLATE_ID` | `your_template_id` |
+   | `NEXT_PUBLIC_EMAILJS_PUBLIC_KEY` | `your_public_key` |
 
    Make sure to select **"Production", "Preview", and "Development"** environments for each variable.
 
@@ -57,9 +57,9 @@ vercel --prod
 
 # During deployment, you'll be asked to set environment variables
 # Enter the values when prompted:
-# - NEXT_PUBLIC_EMAILJS_SERVICE_ID=service_rzwzhri
-# - NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=template_59rqtm6
-# - NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=8YDFEnFQFZOMFojLI
+# - NEXT_PUBLIC_EMAILJS_SERVICE_ID=your_service_id
+# - NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=your_template_id
+# - NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=your_public_key
 ```
 
 ## Step 3: Add Environment Variables to Existing Project
@@ -70,7 +70,7 @@ If you've already deployed and need to add environment variables:
 2. Click "Settings" → "Environment Variables"
 3. Add each variable:
    - **Key**: `NEXT_PUBLIC_EMAILJS_SERVICE_ID`
-   - **Value**: `service_rzwzhri`
+   - **Value**: `your_service_id`
    - **Environments**: Check all (Production, Preview, Development)
    - Click "Save"
 4. Repeat for the other two variables
@@ -143,9 +143,9 @@ git push origin main
 ## Your Environment Variables (Keep Private)
 
 ```env
-NEXT_PUBLIC_EMAILJS_SERVICE_ID=service_rzwzhri
-NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=template_59rqtm6
-NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=8YDFEnFQFZOMFojLI
+NEXT_PUBLIC_EMAILJS_SERVICE_ID=your_service_id
+NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=your_template_id
+NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=your_public_key
 ```
 
 ⚠️ **Note**: While these are "public" keys (used in browser), don't share them publicly to avoid spam/abuse of your EmailJS account.

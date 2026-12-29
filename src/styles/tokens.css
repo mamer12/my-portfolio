@@ -1,0 +1,91 @@
+:root {
+  /* colour: one accent, gold. Every neutral leans blue. The scenes bring their own light. */
+  --accent: #f4bd55;
+  --on-accent: #1a1003;
+  --bg: #060817;
+  --glass: rgb(7 11 38 / 0.9);
+  --text: #fff9ec;
+  --body: #e3e8f8;
+  --soft: #bcc5e3;
+  --edge: #7d87b4;
+  --line: #2b3154;
+  --fault: #ffb09c;
+  --shade: 3 5 20;
+
+  /*
+   * type: four sizes, one family. The first screen uses display, lead and text.
+   * display: headlines · figure: the four numbers · lead: the name, the verse, titles of panels · text: everything else
+   */
+  --fs-display: clamp(2.125rem, min(1.15rem + 3.7vw, 8.6svh), 4.75rem);
+  --fs-title: clamp(2.125rem, min(1.35rem + 2.35vw, 7.4svh), 3.75rem);
+  --fs-figure: clamp(4rem, min(2.6rem + 5.6vw, 17svh), 8.5rem);
+  --fs-lead: clamp(1.375rem, 1.17rem + 0.85vw, 2.0625rem);
+  --fs-text: clamp(1.0625rem, 0.96rem + 0.28vw, 1.25rem);
+  --lh-display: 1.06;
+  --lh-lead: 1.32;
+  --lh-text: 1.56;
+  --fw-display: 500;
+  --fw-strong: 600;
+  --fw-label: 500;
+  /** Leading of a panel's title and of one large line. */
+  --lh-title: 1.2;
+  --lh-figure: 0.94;
+  --lh-line: 1.15;
+  /** Letters are set closer as they grow. 0 where letters are joined. */
+  --track: 1;
+  --track-display: calc(var(--track) * -0.034em);
+
+  /* spacing scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 16px;
+  --s-4: 24px;
+  --s-5: 48px;
+  --s-6: 96px;
+  --tap: 44px;
+
+  /* grid */
+  --cols: 12;
+  --gap: 24px;
+  --margin: 72px;
+  --page: 1680px;
+  --measure: 46ch;
+  --nav-h: 72px;
+  /** Where the headline starts in every scene with its words at the side. */
+  --line-start: max(calc(var(--nav-h) + var(--s-4)), 27svh);
+
+  --radius: 14px;
+  --radius-field: 10px;
+
+  /* motion */
+  --t: 150ms;
+  --t-return: 320ms;
+  --t-leave: 220ms;
+  --t-enter: 520ms;
+  --t-step: 60ms;
+  --press: 0.97;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Arabic: joined letters are never pulled together or apart, and the marks above and below them need room */
+:root:lang(ar) {
+  --track: 0;
+  --lh-display: 1.36;
+  --lh-lead: 1.6;
+  --lh-text: 1.78;
+  --lh-title: 1.5;
+  --lh-figure: 1.24;
+  --fs-figure: clamp(3.25rem, min(2rem + 4.6vw, 13svh), 7rem);
+  --lh-line: 1.4;
+  --fs-display: clamp(1.875rem, min(0.56rem + 3.36vw, 7.4svh), 4.125rem);
+  --fs-title: clamp(2rem, min(1.3rem + 1.95vw, 6.4svh), 3.25rem);
+}
+
+@media (max-width: 799px) {
+  :root {
+    --cols: 4;
+    --margin: 20px;
+    --nav-h: 64px;
+    --line-start: calc(var(--nav-h) + var(--s-3));
+  }
+}

@@ -1,0 +1,39 @@
+/* each era has its own tool; links keep the hand people know */
+@media (hover: hover) and (pointer: fine) {
+  .motion[data-era="gate"] body { cursor: url("/cursors/gate.svg") 3 3, auto; }
+  .motion[data-era="archive"] body { cursor: url("/cursors/archive.svg") 3 3, auto; }
+  .motion[data-era="wisdom"] body { cursor: url("/cursors/wisdom.svg") 3 3, auto; }
+  .motion[data-era="stone"] body { cursor: url("/cursors/stone.svg") 3 3, auto; }
+  .motion[data-era="street"] body { cursor: url("/cursors/verse.svg") 3 3, auto; }
+  .motion[data-era="voyage"] body { cursor: url("/cursors/archive.svg") 3 3, auto; }
+  .motion[data-era="evening"] body { cursor: url("/cursors/wisdom.svg") 3 3, auto; }
+  .motion[data-era="verse"] body { cursor: url("/cursors/verse.svg") 3 3, auto; }
+
+  .motion :is(a, button, summary, label) { cursor: pointer; }
+  .motion :is(input, textarea) { cursor: text; }
+}
+
+/* the mark a click leaves */
+.era-mark {
+  position: fixed;
+  z-index: 40;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px; /* physical on purpose: a pointer position */
+  color: var(--accent);
+  pointer-events: none;
+  animation: era-mark 900ms var(--ease) both;
+}
+
+.era-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes era-mark {
+  0% { opacity: 0; transform: scale(0.3) rotate(-18deg); }
+  25% { opacity: 1; transform: none; }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.08); }
+}

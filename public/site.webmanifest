@@ -1,22 +1,21 @@
 {
-    "name": "Mustafa Al-Mosuli - Portfolio",
-    "short_name": "MA Portfolio",
-    "description": "Senior Backend Engineer specializing in microservices and FastAPI platforms",
-    "start_url": "/",
-    "display": "standalone",
-    "background_color": "#0a0a0a",
-    "theme_color": "#0a0a0a",
-    "orientation": "portrait-primary",
-    "icons": [
-        {
-            "src": "/android-chrome-192x192.png",
-            "sizes": "192x192",
-            "type": "image/png"
-        },
-        {
-            "src": "/android-chrome-512x512.png",
-            "sizes": "512x512",
-            "type": "image/png"
-        }
-    ]
+  "name": "Mustafa Al-Mosuli",
+  "short_name": "Al-Mosuli",
+  "description": "Senior backend and AI engineer",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060817",
+  "theme_color": "#060817",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }

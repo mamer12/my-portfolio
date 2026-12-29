@@ -1,0 +1,730 @@
+/* The canvas sits behind the page; pinned scenes are windows onto it. */
+.stage {
+  display: none;
+}
+
+.motion .stage {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100lvh;
+  opacity: 0;
+}
+
+/* ---------- the passage: headline, who and when, text, what can be done ---------- */
+
+.beat :is(h1, h2) {
+  max-width: 17ch;
+}
+
+/* narrow enough that the opening breaks at its phrases: Record keeping / began in Iraq. / I still do it. */
+.scene-first .beat :is(h1, h2) {
+  max-width: 13.5ch;
+  font-size: var(--fs-display);
+}
+
+.beat-when {
+  max-width: 38ch;
+  color: var(--accent);
+  font-weight: var(--fw-label);
+  text-wrap: balance;
+}
+
+.beat-body {
+  margin-block-start: var(--s-4);
+}
+
+.beat-text {
+  max-width: 40ch;
+  text-wrap: balance;
+}
+
+.beat-when + .beat-text {
+  margin-block-start: var(--s-2);
+}
+
+.beat-note {
+  max-width: 40ch;
+  margin-block-start: var(--s-3);
+  color: var(--soft);
+  text-wrap: balance;
+}
+
+.beat-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-4);
+  margin-block-start: var(--s-3);
+}
+
+.beat-links:has(.button) {
+  gap: var(--s-2) 18px;
+  margin-block-start: var(--s-4);
+}
+
+/* the first screen introduces Mustafa by name */
+.scene-first .beat:first-child .beat-when {
+  margin-block-end: 12px;
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-strong);
+  line-height: var(--lh-line);
+  letter-spacing: calc(var(--track) * -0.015em);
+}
+
+/* the figure is the headline; its unit follows */
+.figure {
+  display: block;
+  margin-block-end: 0.06em;
+  margin-inline-start: -0.012em;
+  color: var(--accent);
+  font-size: var(--fs-figure);
+  line-height: var(--lh-figure);
+  letter-spacing: calc(var(--track) * -0.05em);
+}
+
+.verse {
+  max-width: none;
+  color: var(--text);
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-label);
+  line-height: var(--lh-lead);
+  letter-spacing: calc(var(--track) * -0.012em);
+}
+
+.verse > span {
+  display: block;
+  text-wrap: balance;
+}
+
+.verse + .beat-when {
+  margin-block-start: var(--s-3);
+}
+
+.scene-where {
+  max-width: none;
+  color: var(--soft);
+}
+
+/* ---------- without 3D: an illustrated article ---------- */
+
+.scene {
+  position: relative;
+  z-index: 1;
+  padding-block: var(--s-6);
+}
+
+.scene + .scene {
+  padding-block-start: 0;
+}
+
+.scene-first {
+  padding-block-start: calc(var(--nav-h) + var(--s-4));
+}
+
+.scene-pin {
+  display: grid;
+  gap: var(--s-5);
+}
+
+.scene-still {
+  width: 100%;
+  height: min(62svh, 60vw);
+  object-fit: cover;
+}
+
+.scene-grid {
+  row-gap: 72px;
+}
+
+.scene-pin > .scene-where {
+  padding-inline: var(--margin);
+}
+
+.beat > .scene-where {
+  margin-block-start: var(--s-3);
+}
+
+/* the way through the page starts with words, not with a picture */
+html:not(.motion) .scene-first .beat:first-child {
+  order: -1;
+}
+
+@media (min-width: 800px) {
+  html:not(.motion) .scene:not(.scene-poem, .scene-contact) .beat {
+    grid-column: span 6;
+  }
+
+  html:not(.motion) .scene-first .beat:first-child {
+    grid-column: 1 / -1;
+  }
+
+  html:not(.motion) .scene-contact .beat {
+    grid-column: 1 / span 8;
+  }
+}
+
+html:not(.motion) .scene:not(.scene-first) h2,
+html:not(.motion) .scene-first .beat:not(:first-child) h2 {
+  font-size: clamp(1.75rem, 1.3rem + 1.5vw, 2.5rem);
+}
+
+/* ---------- with 3D: pinned, one passage at a time ---------- */
+
+.motion .scene {
+  height: calc((var(--beats) - 1) * 130svh + 100svh);
+  padding: 0;
+}
+
+/* one passage, but eight words to act out */
+.motion .scene-poem { height: 750svh; }
+
+/* room for the seal to roll slowly from one scene to the next */
+.motion .scene + .scene {
+  margin-block-start: 90svh;
+}
+
+.motion .scene-still {
+  display: none;
+}
+
+/* the photograph of a scene that is late, on the stage and under the shade */
+.stand-in {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
+  height: 100lvh;
+  object-fit: cover;
+  opacity: 0.7;
+}
+
+.motion .scene-pin {
+  position: sticky;
+  inset-block-start: 0;
+  display: block;
+  height: 100svh;
+  overflow: clip;
+}
+
+.motion .scene-grid {
+  position: absolute;
+  inset: 0;
+  align-content: start;
+  padding-block-start: var(--line-start);
+}
+
+/* the words move, their caption stays: so the passage itself is never transformed */
+.motion .beat {
+  grid-row: 1;
+  grid-column: 1 / span 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-leave) var(--ease);
+}
+
+.motion .beat > :not(.scene-where) {
+  transform: translateY(var(--s-3));
+  transition: transform var(--t-leave) var(--ease);
+}
+
+.motion .beat[data-on="true"] {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: var(--t-enter);
+  transition-delay: 140ms;
+}
+
+.motion .beat[data-on="true"] > :not(.scene-where) {
+  transform: none;
+  transition-duration: var(--t-enter);
+  transition-delay: 140ms;
+}
+
+.motion .beat[data-on="true"] > .beat-body {
+  transition-delay: calc(140ms + var(--t-step));
+}
+
+/* the gate: headline and passage side by side above the frieze */
+@media (min-width: 1100px) {
+  .motion .scene-first .scene-grid {
+    padding-block-start: calc(var(--nav-h) + var(--s-4));
+  }
+
+  .motion .scene-first .beat {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: start;
+  }
+
+  .motion .scene-first .beat > :is(h1, h2) {
+    grid-column: 1 / span 7;
+  }
+
+  .motion .scene-first .beat > .beat-body {
+    grid-column: 8 / -1;
+    margin-block-start: 0.4rem;
+  }
+
+  .motion .scene-poem .scene-grid {
+    align-content: end;
+    padding-block-end: 15svh;
+  }
+
+  .motion .scene-poem .beat {
+    grid-column: 1 / span 7;
+  }
+}
+
+/*
+ * Arabic: the text is set from the right, but its column stays where the scene leaves room. The columns are counted
+ * from the right here, so the last five are the ones at the left of the screen.
+ */
+@media (min-width: 1100px) {
+  [dir="rtl"].motion .scene:not(.scene-first) .beat {
+    grid-column: 8 / -1;
+  }
+
+  [dir="rtl"].motion .scene-poem .beat {
+    grid-column: 6 / -1;
+  }
+
+  [dir="rtl"].motion .scene.scene-contact .beat {
+    grid-column: 1 / span 6;
+  }
+}
+
+/* an Arabic headline has the width of its column, and breaks at its phrases */
+:lang(ar) .beat :is(h1, h2) {
+  max-width: none;
+}
+
+.clause {
+  display: inline-block;
+}
+
+/* less room at the side: the headline gives up a column, the links sit closer */
+@media (min-width: 1100px) and (max-width: 1439px) {
+  .motion:lang(en) .scene-first .beat > :is(h1, h2) {
+    grid-column: 1 / span 6;
+  }
+
+  .motion:lang(en) .scene-first .beat > .beat-body {
+    grid-column: 7 / -1;
+  }
+}
+
+/* the three links of the first screen stay on one line */
+@media (min-width: 1100px) and (max-width: 1599px) {
+  .scene-first .beat-links:has(.button) {
+    gap: var(--s-2) 14px;
+  }
+
+  .scene-first .button {
+    gap: 8px;
+    padding-inline: 20px;
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1279px) {
+  .scene-first .button .icon {
+    display: none;
+  }
+
+  /* "السيرة الذاتية" is a longer word than "Résumé" */
+  :lang(ar) .scene-first .beat-links:has(.button) {
+    gap: var(--s-2) 10px;
+  }
+
+  :lang(ar) .scene-first .button {
+    padding-inline: 14px;
+  }
+}
+
+/* ---------- the caption: where this is ---------- */
+
+.motion .scene .scene-where {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-end: var(--s-3);
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0;
+  margin-block: 0;
+  margin-inline: max(var(--margin), calc((100vw - var(--page)) / 2 + var(--margin)));
+  color: var(--text);
+  white-space: pre;
+  transition: opacity var(--t-leave) var(--ease);
+}
+
+.motion .beat > .scene-where {
+  margin-inline: var(--margin);
+}
+
+.motion .scene[data-live="false"] .scene-where {
+  opacity: 0;
+}
+
+/* ---------- the shade: one calm dark, eased so that no edge shows ---------- */
+
+.stage-shade {
+  display: none;
+}
+
+.motion .stage-shade {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  /* always there: the foot, under the caption and the controls */
+  background: linear-gradient(
+    0deg,
+    rgb(var(--shade) / 0.86) 0,
+    rgb(var(--shade) / 0.78) 52px,
+    rgb(var(--shade) / 0.46) 88px,
+    rgb(var(--shade) / 0.18) 124px,
+    rgb(var(--shade) / 0) 168px
+  );
+}
+
+.stage-shade::before,
+.stage-shade::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transition: opacity var(--t-enter) var(--ease);
+}
+
+/* words above */
+.stage-shade::before {
+  --reach: 1;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--shade) / 0.92) 0,
+    rgb(var(--shade) / 0.88) calc(var(--reach) * 18%),
+    rgb(var(--shade) / 0.74) calc(var(--reach) * 30%),
+    rgb(var(--shade) / 0.46) calc(var(--reach) * 40%),
+    rgb(var(--shade) / 0.18) calc(var(--reach) * 48%),
+    rgb(var(--shade) / 0) calc(var(--reach) * 56%)
+  );
+}
+
+/* words at the side: to the left in every language, because the scenes are never mirrored */
+.stage-shade::after {
+  --strong: 0.9;
+  --side: 1;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--shade) / var(--strong)) 0,
+    rgb(var(--shade) / calc(var(--strong) * 0.96)) calc(var(--side) * 18%),
+    rgb(var(--shade) / calc(var(--strong) * 0.84)) calc(var(--side) * 30%),
+    rgb(var(--shade) / calc(var(--strong) * 0.58)) calc(var(--side) * 40%),
+    rgb(var(--shade) / calc(var(--strong) * 0.26)) calc(var(--side) * 49%),
+    rgb(var(--shade) / 0) calc(var(--side) * 58%)
+  );
+  opacity: 0;
+}
+
+.stage-shade:not([data-showing="gate"], :not([data-showing]))::after {
+  opacity: 1;
+}
+
+.stage-shade:not([data-showing="gate"], :not([data-showing]))::before {
+  opacity: 0;
+}
+
+/* sunlit houses and pale clay need more */
+.stage-shade:is([data-showing="street"], [data-showing="archive"])::after {
+  --strong: 0.96;
+}
+
+/* Arabic lines begin at the picture's side of the column, where the shade would already be thin */
+[lang="ar"] .stage-shade::after {
+  --strong: 0.96;
+  --side: 1.14;
+}
+
+/* the verse stands at the foot */
+.stage-shade[data-showing="verse"]::after {
+  background: linear-gradient(
+    0deg,
+    rgb(var(--shade) / 0.94) 0,
+    rgb(var(--shade) / 0.88) 18%,
+    rgb(var(--shade) / 0.68) 28%,
+    rgb(var(--shade) / 0.36) 37%,
+    rgb(var(--shade) / 0.12) 44%,
+    rgb(var(--shade) / 0) 50%
+  );
+  /* and only behind it, so the horse stands in the light */
+  mask-image: linear-gradient(90deg, #000 50%, transparent 72%);
+}
+
+/* the fire is at the left, the letter at the right */
+.stage-shade[data-showing="evening"]::after {
+  background: linear-gradient(
+    -90deg,
+    rgb(var(--shade) / 0.95) 0,
+    rgb(var(--shade) / 0.9) 36%,
+    rgb(var(--shade) / 0.68) 47%,
+    rgb(var(--shade) / 0.3) 56%,
+    rgb(var(--shade) / 0) 66%
+  );
+}
+
+/* in a low window the words reach further down the picture */
+@media (min-width: 1100px) and (max-height: 859px) {
+  .stage-shade::before {
+    --reach: 1.24;
+  }
+}
+
+/* ---------- the tour and the sound ---------- */
+
+.player {
+  position: fixed;
+  z-index: 5;
+  inset-inline-end: max(var(--margin), calc((100vw - var(--page)) / 2 + var(--margin)));
+  inset-block-end: max(var(--s-3), env(safe-area-inset-bottom));
+  display: flex;
+  gap: var(--s-2);
+}
+
+/* the word changes, the button does not */
+.player button {
+  min-width: 84px;
+  background: rgb(var(--shade) / 0.94);
+}
+
+/* the buttons step aside while there are links or fields behind them: see KeepClear */
+.player {
+  transition:
+    opacity var(--t-leave) var(--ease),
+    visibility var(--t-leave);
+}
+
+@media (max-width: 1099px) {
+  [data-covered] .player:not(:has(:focus-visible)) {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+/* a low, wide window scrolls the panel too; in Arabic the buttons are on the other side of it */
+@media (min-width: 1100px) and (max-height: 879px) {
+  [data-covered]:not([dir="rtl"]) .player:not(:has(:focus-visible)) {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
+.motion[data-pick] body {
+  cursor: pointer;
+}
+
+/* the picture stands in until the scene behind it is ready; behind shut doors nobody would see it */
+.motion:not([data-stage], .opening) .scene-first .scene-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  height: 100%;
+  opacity: 0.6;
+}
+
+/* ---------- contact ---------- */
+
+.scene-contact .beat h2 {
+  max-width: 20ch;
+}
+
+.scene-contact .beat-text {
+  margin-block-start: 12px;
+}
+
+@media (min-width: 1100px) {
+  .motion .scene-contact .beat {
+    grid-column: 7 / -1;
+  }
+
+  .motion .scene-contact .beat h2 {
+    font-size: clamp(2rem, min(2.8vw, 5.2svh), 3rem);
+  }
+
+  .motion .scene-contact .scene-grid {
+    align-content: center;
+    padding-block: var(--nav-h) var(--s-5);
+  }
+}
+
+/* a form must never be cut off: narrow or low windows scroll it over the river */
+@media (max-width: 1099px), (max-height: 879px) {
+  .motion .scene-contact {
+    height: auto;
+  }
+
+  .motion .scene-contact .scene-pin {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
+  .motion .scene-contact .scene-grid {
+    position: static;
+    padding-block: calc(var(--nav-h) + var(--s-4)) var(--s-6);
+  }
+
+  .motion .scene-contact .scene-where {
+    display: none;
+  }
+}
+
+/* on a phone the letter comes first; the fire is under it, where the boat takes it away */
+@media (max-width: 1099px) {
+  .motion .scene-contact .scene-grid {
+    padding-block: calc(var(--nav-h) + var(--s-3)) 46svh;
+  }
+
+  /* words above, in every scene */
+  .motion .scene-grid {
+    padding-block-start: calc(var(--nav-h) + var(--s-3));
+  }
+
+  .motion .beat {
+    grid-column: 1 / -1;
+  }
+
+  .stage-shade[data-showing]::before {
+    --reach: 1.06;
+    opacity: 1 !important;
+  }
+
+  .stage-shade[data-showing]::after {
+    opacity: 0 !important;
+  }
+}
+
+/* Arabic lines stand further apart, so the words reach further down the picture */
+@media (max-width: 799px) and (min-height: 781px) {
+  [lang="ar"] .stage-shade[data-showing]::before {
+    --reach: 1.28;
+  }
+}
+
+/* a longer passage takes the shade further down */
+@media (max-width: 799px) {
+  .motion:has(.beat[data-on="true"] .beat-note) .stage-shade[data-showing]::before,
+  .motion:has(.scene-first .beat:first-child[data-on="true"]) .stage-shade[data-showing="gate"]::before {
+    --reach: 1.32;
+  }
+
+  [lang="ar"].motion:has(.beat[data-on="true"] .beat-note) .stage-shade[data-showing]::before {
+    --reach: 1.46;
+  }
+}
+
+/* the verse is short, and the plaque right under it is there to be read */
+@media (max-width: 799px) and (min-height: 781px) {
+  .stage-shade[data-showing="verse"]::before {
+    --reach: 0.9 !important;
+  }
+}
+
+@media (max-width: 799px) {
+  .beat {
+    grid-column: 1 / -1;
+  }
+
+  .beat-body {
+    margin-block-start: var(--s-3);
+  }
+
+  .beat-links {
+    margin-block-start: var(--s-2);
+  }
+
+  .beat-links:has(.button) {
+    margin-block-start: var(--s-3);
+  }
+
+  .motion .where-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .player button {
+    min-width: 72px;
+    padding-inline: 14px;
+  }
+}
+
+/* ---------- the opening: letters, then the sentence, then the links ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .letter {
+    display: inline-block;
+    animation: letter-in 420ms var(--ease) both;
+    animation-delay: calc(var(--i) * 14ms);
+  }
+
+  .scene-first .beat:first-child .beat-when,
+  .scene-first .beat:first-child .beat-text {
+    animation: rise-in 420ms var(--ease) 560ms both;
+  }
+
+  .scene-first .beat:first-child .beat-links {
+    animation: rise-in 420ms var(--ease) 740ms both;
+  }
+
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation: fade-out var(--t) var(--ease) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: rise-in var(--t-return) var(--ease) both;
+  }
+}
+
+.word {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+@keyframes letter-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.35em);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--s-4));
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* a short phone: the words take more of the height, so the shade does too */
+@media (max-width: 799px) and (max-height: 780px) {
+  .stage-shade[data-showing]::before,
+  .motion:has(.beat[data-on="true"] .beat-note) .stage-shade[data-showing]::before,
+  .motion:has(.scene-first .beat:first-child[data-on="true"]) .stage-shade[data-showing="gate"]::before {
+    --reach: 1.62;
+  }
+}

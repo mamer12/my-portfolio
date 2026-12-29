@@ -1,33 +1,17 @@
 import type { MetadataRoute } from "next";
-import { navSections, site } from "@/lib/content";
+import { LANGS } from "@/lib/i18n";
+import { addressesOf } from "./metadata";
 
-/** Section anchors carry lower priority than the page itself. */
-const SECTION_PRIORITY: Record<string, number> = {
-  work: 0.9,
-  trajectory: 0.8,
-  profile: 0.8,
-  impact: 0.7,
-  stack: 0.6,
-  contact: 0.7,
-};
+const PAGES = [
+  { page: "/", changeFrequency: "monthly", priority: 1 },
+  { page: "/privacy", changeFrequency: "yearly", priority: 0.2 },
+] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
-
-  return [
-    {
-      url: site.url,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    ...navSections
-      .filter((section) => section.id !== "index")
-      .map((section) => ({
-        url: `${site.url}/#${section.id}`,
-        lastModified,
-        changeFrequency: "monthly" as const,
-        priority: SECTION_PRIORITY[section.id] ?? 0.6,
-      })),
-  ];
+  return PAGES.flatMap(({ page, ...rest }) =>
+    LANGS.map((lang) => {
+      const { canonical, languages } = addressesOf(lang, page);
+      return { url: String(canonical), ...rest, alternates: { languages: languages as Record<string, string> } };
+    }),
+  );
 }

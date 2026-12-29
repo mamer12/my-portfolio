@@ -1,0 +1,155 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background: var(--bg);
+  accent-color: var(--accent);
+  color-scheme: dark;
+  overflow-x: clip;
+  scrollbar-color: var(--edge) var(--bg);
+}
+
+/* the page behind a dialog holds still */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--body);
+  font-family: var(--font-main, system-ui), system-ui, sans-serif;
+  font-size: var(--fs-text);
+  line-height: var(--lh-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* a few Arabic words on an English page use the reader's own font, so the Arabic file is loaded on Arabic pages only */
+html:lang(en) :lang(ar):not(.missing-words, .missing-words *) {
+  font-family: "Noto Sans Arabic", "Segoe UI", "Geeza Pro", Tahoma, system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--text);
+  font-weight: var(--fw-display);
+  text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-size: var(--fs-title);
+  line-height: var(--lh-display);
+  letter-spacing: var(--track-display);
+}
+
+p,
+li,
+dd {
+  max-width: var(--measure);
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* a scene starts exactly at the top, or its words stay hidden */
+.motion .scene {
+  scroll-margin-top: 0;
+}
+
+section[id] {
+  scroll-margin-top: var(--nav-h);
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: fixed;
+  z-index: 100;
+  inset-block-start: var(--s-2);
+  inset-inline-start: var(--margin);
+  padding: var(--s-2) var(--s-3);
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* the one page grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gap);
+  width: 100%;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding-inline: var(--margin);
+}
+
+.grid > * {
+  grid-column: 1 / -1;
+}
+
+/* development only: press G */
+.grid-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+
+.grid-overlay > * {
+  grid-column: auto;
+  height: 100vh;
+  background: rgb(0 140 255 / 0.14);
+  outline: 1px solid rgb(0 140 255 / 0.35);
+}
