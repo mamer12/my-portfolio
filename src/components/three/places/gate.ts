@@ -1,17 +1,18 @@
 import * as THREE from "three";
 import { clamp01, ramp } from "@/lib/frame";
-import { makeFigure, mixPose, pushing, strolling, type Pose } from "../figure";
+import { hanging, makeFigure, mixPose, pushing, strolling, type Pose } from "../figure";
 import { glide, loadPixels, makeDust, mix, nextFrame, patch, rest, type Kit, type MakePlace } from "../kit";
 import { GARNET, matter, merge, type Part } from "../matter";
 import { career } from "@/lib/story";
 import { fillLayer, makeLayers } from "../pictures";
-import { SEAL_TO_MAN as ARMS, makeActs } from "./gate-acts";
+import { LANE, SEAL_TO_MAN as ARMS, WALL, footing, makeActs } from "./gate-acts";
 import { BAND, COUNT, PANEL as LENGTH, ROW, foldFor, makeNames, panelAt } from "./gate-fold";
 
 /** Babylon. A gold seal rolls across glazed brick and leaves the career behind it. */
 const PANELS = ["gate", "rivers", "wheels", "balance", "ziggurat", "eye", "star", "palm"] as const;
 const N = PANELS.length;
-const FIRST = 2;
+/** The seal shows the third panel already when the doors open. */
+const FIRST = 3;
 const RADIUS = LENGTH / (Math.PI * 2);
 const ROLL_IN = 2.6;
 /** How far past the finished panel the seal stops, so the man pushing it has room. */
@@ -20,6 +21,11 @@ const GROUND = -BAND / 2 + 0.16;
 /** The share of each stop he spends at his work, measured from its middle. */
 const ACT = [-0.24, 0.12] as const;
 const LEAVE = 0.32;
+
+/** Palms flat on the gold, as far out as the seal is round there. */
+const onSeal: Pose = { ...pushing({ height: 3.05 }), near: [1.06, 2.07], far: [1.02, 1.86] };
+/** How far in front of the wall he works. */
+const DEPTH = 0.5;
 
 /** Where the seal, the man and his work have got to. Only the scroll decides, so it all runs backward too. */
 function plot(position: number, spots: readonly number[], roll: number) {
@@ -48,8 +54,11 @@ async function loadAtlas(kit: Kit): Promise<Atlas> {
   // nothing moves in front of the shut doors, so these go side by side
   await Promise.all(opening.flatMap(([shape, glaze], i) => [fillLayer(kit.renderer, layers.shape, i, shape, nextFrame), fillLayer(kit.renderer, layers.glaze, i, glaze, nextFrame)]));
   const others = async () => {
+    // each is unpacked while the one before it goes to the graphics card
+    let next = read(FIRST);
     for (let i = FIRST; i < N; i++) {
-      const [shape, glaze] = await read(i);
+      const [shape, glaze] = await next;
+      if (i + 1 < N) next = read(i + 1);
       await fillLayer(kit.renderer, layers.shape, i, shape);
       await fillLayer(kit.renderer, layers.glaze, i, glaze);
     }
@@ -111,7 +120,7 @@ function makeSeal(kit: Kit, uniforms: Record<string, THREE.IUniform>): { readonl
   const material = patch(new THREE.MeshStandardMaterial(), kit, {
     uniforms,
     head: `${HEAD}float gInlay,gPh,gDull;vec2 gG;vec4 gN;`,
-    colour: /* glsl */ `gPh=atan(vO.x,-vO.z);if(gPh<-1.5708)gPh+=6.28318;vec2 w=vec2(uX+RAD*gPh,vO.y);vec2 dx=dFdx(w),dy=dFdy(w);if(length(dx)>.5||length(dy)>.5){dx=vec2(.002);dy=vec2(.002);}
+    colour: /* glsl */ `gPh=atan(vO.x,-vO.z);if(gPh<-1.5708)gPh+=6.28318;vec2 w=vec2(uX+RAD*gPh,vO.y);w.x=mod(w.x,LEN*${N.toFixed(1)});vec2 dx=dFdx(w),dy=dFdy(w);if(length(dx)>.5||length(dy)>.5){dx=vec2(.002);dy=vec2(.002);}
     vec4 e=reliefAt(w,dx,dy);vec3 q=glazeAt(w,dx,dy);gG=e.xy-.502;gInlay=smoothstep(.35,.65,q.r+q.g+q.b);gN=texture2D(uNoise,vec2(RAD*(gPh+uSpin),vO.y)*.5);
     gDull=smoothstep(.10,.42,length(gG))*.45+smoothstep(.55,.85,gN.r)*.08;
     diffuseColor.rgb=mix(beatenGold(mix(.5,gN.g,.35),gDull),mix(vec3(.004,.018,.12),vec3(.010,.060,.33),gN.r),gInlay);`,
@@ -179,6 +188,7 @@ export const makeGate: MakePlace = async (kit) => {
   const [atlas, mason, acts] = await Promise.all([loadAtlas(kit), makeFigure(kit, "mason", 3.05, 0.7), makeActs(kit)]);
   const spots = acts.list.map((act) => act?.spot ?? LENGTH + AHEAD - ARMS);
   let holding = 0;
+  mason.wall(WALL);
   const u = {
     uAtlas: { value: atlas.shape },
     uGlaze: { value: atlas.glaze },
@@ -241,7 +251,8 @@ export const makeGate: MakePlace = async (kit) => {
       // he lets go of the seal, does his work, then catches it up
       const looking = ramp(position, N - 1 + LEAVE, N - 1 + 0.6);
       const working = act ? acting : 0;
-      const push = 1 - ramp(x - manX - ARMS, 0.02, 0.5);
+      // his arms come up only for the last step, so he never pushes at air
+      const push = 1 - ramp(x - manX - ARMS, 0.03, 0.3);
       const stand = Math.max(working, looking);
       const step = { distance: manX, amount: 1 - stand, time: view.time };
       const tool = working > 0.4 ? k : 0;
@@ -251,12 +262,12 @@ export const makeGate: MakePlace = async (kit) => {
       }
       holding = tool;
       const at = (px: number, py: number) => [Math.abs(k * LENGTH + px - manX), py - GROUND, -0.32] as const;
-      const walk = mixPose(strolling(mason, manX, 1), pushing(mason), push);
+      const walk = mixPose(strolling(mason, manX, 1), onSeal, push);
       const work: Pose = act && working > 0 ? mixPose(walk, act.pose(phase, view.time, at), working) : walk;
-      const gaze: Pose = { near: [0.34, 2.62], far: [0.12, 1.2], tool: 0, lean: 0.05, look: -0.06 };
+      const gaze: Pose = { near: hanging(mason, "near"), far: hanging(mason, "far"), tool: 0, lean: 0.05, look: -0.06 };
       mason.open("near", looking > 0.5 || (k === 6 && working > 0.5));
       mason.face(mix(-1, 1, Math.max(act?.way === 1 ? ramp(working, 0, 0.5) : 0, looking)));
-      mason.group.position.set(manX, GROUND + (k === 1 ? working * (0.1 + Math.sin(view.time * 1.3) * 0.015) : 0), 0.5);
+      mason.group.position.set(manX, GROUND + footing(manX) + (k === 1 ? working * Math.sin(view.time * 1.3) * 0.015 : 0), mix(LANE, DEPTH, stand));
       mason.act(mixPose(work, gaze, looking), step);
 
       const goal = (Math.min(glide(position), N - 1) + 1) * LENGTH + AHEAD;

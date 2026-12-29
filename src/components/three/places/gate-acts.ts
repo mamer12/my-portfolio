@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { clamp01, ramp } from "@/lib/frame";
 import type { Fold } from "./gate-fold";
 import { loadProps, type MakeProp } from "../cutout";
-import { along, makeFigure, mixPose, strolling, type Figure, type Pose, type Reach } from "../figure";
+import { along, hanging, makeFigure, mixPose, mixReach, strolling, type Figure, type Pose, type Reach } from "../figure";
 import { mix, nextFrame, type Kit, type View } from "../kit";
 import { linkAll } from "../link";
 import { carrying, reachTo, type Carrying, type Spot, type Worker } from "../props/carry";
@@ -40,16 +40,34 @@ const GROUND = -1.64;
 const TALL = 3.05;
 /** How far in front of the wall he works. */
 const DEPTH = 0.5;
+/** How far out he walks: clear of trestles, pans and shelves, and level with the middle of the seal. */
+export const LANE = 1.06;
+/** The shadow falls here, just off the reliefs. */
+export const WALL = 0.24;
 const workerAt = (spot: number, up = 0): Worker => ({ at: [spot, GROUND + up, DEPTH], height: TALL });
 const ease = (t: number, from: number, to: number): number => ramp(t, from, to);
-const hangs: Reach = [0.17, 1.43];
+const hangs = hanging({ height: TALL }, "far");
+const idle = hanging({ height: TALL }, "near");
 const PRESS = Math.PI / 2;
 
 // ---- the river: he paddles a round boat, kneeling in it
-const RIVER = { spot: 2.65, from: 0.12, to: 5.24, deep: 0.36, front: 1.5, strokes: 3, travel: 0.95 } as const;
+const RIVER = { spot: 2.44, from: 1.12, to: 4.96, deep: 0.36, front: 1.5, strokes: 3, travel: 1.4 } as const;
 const GUFFA = { width: 1.9, back: 0.12, z: 0.82, draught: 0.34 } as const;
 /** The figure is lifted this much by the scene while he sits in the boat. */
 const ABOARD = 0.1;
+/** Steps on both banks bring him level with the rim, and he climbs in and out over it. */
+const BANK = { high: 0.52, wide: 0.5 } as const;
+const inside = [RIVER.spot, RIVER.spot + RIVER.travel] as const;
+/** How far above the ground he is, wherever he is on the wall. */
+export const footing = (x: number): number => {
+  const [left, right] = [x - PANEL, x - PANEL];
+  const [on, off] = [ramp(left, RIVER.from - 0.12 - BANK.wide, RIVER.from - 0.12), 1 - ramp(right, RIVER.to + 0.12, RIVER.to + 0.12 + BANK.wide)];
+  const over = Math.max(1 - ramp(left, RIVER.from + 0.35, inside[0] - 0.15), ramp(right, inside[1] + 0.15, RIVER.to - 0.35));
+  return Math.min(on, off) * mix(ABOARD, BANK.high, over);
+};
+/** Stones along the front of the water, from bank to bank. */
+const KERBS = 4;
+const KERB = (RIVER.to - RIVER.from) / KERBS;
 const PADDLE = { width: 0.25, hand: 0.3, gap: 0.3 } as const;
 const BLADE = boxOf("paddle", PADDLE.width)[1] * (1 - PADDLE.hand);
 const rowed = (phase: number): number => RIVER.travel * (phase + (surge(phase * RIVER.strokes) - surge(0)) / RIVER.strokes);
@@ -135,7 +153,7 @@ function rolling(phase: number) {
 // ---- a question is answered with the tablet it came from
 const ASK = { spot: 3.56, traveller: 1.35, height: 2.9, z: 0.42, width: 0.42 } as const;
 /** He follows the craftsman in along the wall, never beside him, and stops at his place. `lead`: how far the craftsman has got when he pushes. */
-const CAME = { from: -7.5, first: 0.1, last: 5.6, front: 0.5 } as const;
+const CAME = { from: -7.5, first: 0.1, last: 5.6, front: LANE - 0.42 } as const;
 const asker: Worker = { at: [ASK.traveller, GROUND, ASK.z], height: ASK.height };
 const SOURCE: Spot = [3.02, GROUND + 1.4, 0.4];
 const HANDED: Spot = [2.42, GROUND + 1.98, 0.68];
@@ -256,8 +274,8 @@ export async function makeActs(kit: Kit): Promise<Acts> {
         const far = WHEEL.grip + off * 0.14;
         const [f, u, aside] = reachTo(workerAt(WHEEL.spot), [x + Math.cos(angle) * far, y + Math.sin(angle) * far, WHEEL.z + 0.05 + off * 0.16], "near");
         const rest = ease(phase, 0.72, 0.95);
-        const [forward, up] = [mix(f, 0.42, rest), mix(u, 1.55, rest)];
-        return pose([forward, up, aside], hangs, { lean: leanFor(forward, up, TALL), look: lookAt(forward, up, TALL) * (1 - rest * 0.6), grip: 1 - off });
+        const [forward, up] = [mix(f, idle[0], rest), mix(u, idle[1], rest)];
+        return pose([forward, up, mix(aside ?? 0, idle[2] ?? 0, rest)], hangs, { lean: leanFor(forward, up, TALL), look: lookAt(forward, up, TALL) * (1 - rest * 0.6), grip: 1 - off });
       },
     },
     { spot: PANS.spot, way: 1, pose: silver.pose },
@@ -271,8 +289,8 @@ export async function makeActs(kit: Kit): Promise<Acts> {
         const [f, u, aside = 0] = reachTo(me, [x, y, z], "near");
         // the other hand steadies the letter by its edge
         const [ff, fu, fa = 0] = reachTo(me, [LETTER.x + LETTER.width * 0.5, LETTER.y - 0.16, LETTER.z + 0.06], "far");
-        const near: Reach = [mix(0.44, f, touch), mix(1.72, u, touch), mix(0, aside, touch)];
-        return pose(near, [mix(hangs[0], ff, touch), mix(hangs[1], fu, touch), fa * touch], { lean: mix(0.04, leanFor(near[0], near[1], TALL), touch), look: lookAt(near[0], near[1], TALL) + 0.05, grip: 1 });
+        const near: Reach = [mix(0.44, f, touch), mix(1.72, u, touch), mix(0.1, aside, touch)];
+        return pose(near, [mix(hangs[0], ff, touch), mix(hangs[1], fu, touch), mix(hangs[2] ?? 0, fa, touch)], { lean: mix(0.04, leanFor(near[0], near[1], TALL), touch), look: lookAt(near[0], near[1], TALL) + 0.05, grip: 1 });
       },
     },
     {
@@ -281,8 +299,8 @@ export async function makeActs(kit: Kit): Promise<Acts> {
       pose: (phase) => {
         const { at: [x, y, z], mine } = answer(Math.min(phase, 0.6));
         const [f, u, aside = 0] = reachTo(workerAt(ASK.spot), [x + ASK.width * 0.42, y - 0.09, z - 0.05], "near");
-        const near: Reach = [mix(0.36, f, mine), mix(1.5, u, mine), aside * mine];
-        return pose(near, [0.3, 1.46], { lean: mix(0.04, leanFor(near[0], near[1], TALL), mine), look: mix(-0.02, lookAt(near[0], near[1], TALL) * 0.7, mine) });
+        const near: Reach = [mix(idle[0], f, mine), mix(idle[1], u, mine), mix(idle[2] ?? 0, aside, mine)];
+        return pose(near, hangs, { lean: mix(0.04, leanFor(near[0], near[1], TALL), mine), look: mix(-0.02, lookAt(near[0], near[1], TALL) * 0.7, mine) });
       },
     },
     { spot: FILE.spot, way: 1, pose: tablets.pose },
@@ -393,8 +411,13 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
     at: spot - tray.ahead,
   });
 
-  const kerbs = Array.from({ length: 5 }, (_, i) => put(1, prop("kerb", 1.024), [RIVER.from + 1.024 * (i + 0.5), GROUND + 0.062, RIVER.front + 0.06]));
+  const kerbs = Array.from({ length: KERBS }, (_, i) => put(1, prop("kerb", KERB), [RIVER.from + KERB * (i + 0.5), GROUND + 0.062, RIVER.front + 0.06]));
   const piers = [RIVER.from - 0.06, RIVER.to + 0.06].map((x) => put(1, prop("pier", 0.26, [0.5, 1]), [x, GROUND, RIVER.front - 0.1]));
+  const landings = ([[RIVER.from - 0.18, 1], [RIVER.to + 0.18, -1]] as const).map(([x, way]) => {
+    const steps = put(1, prop("steps", BANK.wide), [x - (way * BANK.wide) / 2, GROUND + BANK.high / 2, LANE - 0.06]);
+    steps.scale.x = way;
+    return steps;
+  });
   await nextFrame();
 
   const wheels = WHEELS.map(([x, y]) => put(2, prop("wheel", WHEEL.width), [x, y, WHEEL.z]));
@@ -424,6 +447,7 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
 
   put(6, traveller.group, [ASK.traveller, GROUND, ASK.z]);
   traveller.face(-1);
+  traveller.wall(WALL);
   const source = put(6, prop("tablet", ASK.width));
   const rest = put(6, prop("stand", STAND * 0.86, [0.5, 1]), [SOURCE[0], GROUND, 0.36]);
 
@@ -438,6 +462,8 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
       update({ time, delta }, phases, shown, pressed) {
         kerbs.forEach((kerb) => { kerb.visible = shown(1, kerb.position.x - 0.1); });
         piers.forEach((pier) => { pier.visible = shown(1, pier.position.x - 0.1); });
+
+        landings.forEach((steps) => { steps.visible = shown(1, steps.position.x); });
 
         wheels.forEach((wheel, i) => {
           const [x] = WHEELS[i];
@@ -522,7 +548,7 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
         const talk = Math.sin(time * 2.2) * 0.05;
         const [f, u, aside = 0] = reachTo(asker, [at[0] - ASK.width * 0.42, at[1] - 0.1, at[2] - 0.03], "near", -1);
         const near: Reach = [mix(0.58, f, theirs), mix(1.75 + talk, u, theirs), aside * theirs];
-        const asking: Pose = { near, far: [mix(0.18, 0.36, taken), mix(1.36, 1.58, taken)], tool: 0, lean: mix(0.05, leanFor(near[0], near[1], ASK.height), theirs), look: mix(-0.04, 0.14, theirs), grip: theirs };
+        const asking: Pose = { near, far: mixReach(hanging(traveller, "far"), [0.42, 1.62, -0.05], taken), tool: 0, lean: mix(0.05, leanFor(near[0], near[1], ASK.height), theirs), look: mix(-0.04, 0.14, theirs), grip: theirs };
         traveller.act(mixPose(asking, strolling(traveller, walked, walks), walks), { distance: walked, amount: walks, time });
 
         books.forEach((book, i) => {
