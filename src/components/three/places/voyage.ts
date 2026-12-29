@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { hideWallShadow } from "../matter";
 import { roles } from "@/lib/content";
 import { ramp } from "@/lib/frame";
 import { makeSailboat, reflect } from "../buildings/boat";
@@ -57,9 +58,6 @@ const PULL = 1.9;
 /** The boat: half its length and breadth at the waterline, how deep it sits, and how high its floor is. */
 const HULL = { long: 1.05, broad: 0.775, deep: 0.1, floor: 0.14, z: 0.55 } as const;
 
-/** The people and their things press a flat shadow on a wall behind them: their only ShaderMaterial. */
-const hideWallShadow = (thing: THREE.Object3D): void =>
-  thing.traverse((one) => { if (one instanceof THREE.Mesh && one.material instanceof THREE.ShaderMaterial) one.visible = false; });
 
 export const makeVoyage: MakePlace = async (kit) => {
   const names = roles.map(({ landmark }) => landmark.name);

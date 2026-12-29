@@ -153,9 +153,3 @@ export function cutPiece(sheet: Sheet, cut: Cut): THREE.Group {
 
 /** The objects people handle are modelled, not painted: see props/. */
 export { loadProps, type MakeProp, type PropName } from "./props/index";
-
-/** Grows an object into view. At 0 it is not drawn at all. */
-export function show(object: THREE.Object3D, amount: number, size = 1): void {
-  object.visible = amount > 0.01;
-  object.scale.setScalar(Math.max(amount, 0.01) * size);
-}

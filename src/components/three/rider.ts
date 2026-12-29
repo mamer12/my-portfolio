@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Hold } from "./figure";
-import { GATHERED, makeGroundShade, makeHorse } from "./horse";
+import { GATHERED, TAKEN_UP, makeGroundShade, makeHorse } from "./horse";
 import { makeHuman } from "./human";
 import { mix, type Kit } from "./kit";
 import { halfOpen, makeLetter, LETTER_SIZE, LINE } from "./letter";
@@ -52,7 +52,7 @@ const PULL = 0.67;
 const HIGH: Triple = [0.5, 0.63, 0.32];
 
 /** The spear in its bucket: where its foot is, and how it leans. */
-const CUP: Triple = [0.03, -1.0, 0.44];
+const CUP: Triple = [0.03, -1.0 + TAKEN_UP, 0.44];
 const LEANS: Way = [-0.2, 0];
 const RAISED = { wide: [0.42, 0.55, 0.38], low: [0.4, 0.42, 0.4] } as const;
 const AIMED = { wide: 0.3, low: 1.02 } as const;

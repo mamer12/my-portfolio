@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { clamp01, ramp } from "@/lib/frame";
 import type { Fold } from "./gate-fold";
 import { loadProps, type MakeProp } from "../cutout";
-import { along, makeFigure, strolling, type Figure, type Pose, type Reach } from "../figure";
+import { along, makeFigure, mixPose, strolling, type Figure, type Pose, type Reach } from "../figure";
 import { mix, nextFrame, type Kit, type View } from "../kit";
 import { linkAll } from "../link";
 import { carrying, reachTo, type Carrying, type Spot, type Worker } from "../props/carry";
@@ -50,16 +50,17 @@ const RIVER = { spot: 2.65, from: 0.12, to: 5.24, deep: 0.36, front: 1.5, stroke
 const GUFFA = { width: 1.9, back: 0.12, z: 0.82, draught: 0.34 } as const;
 /** The figure is lifted this much by the scene while he sits in the boat. */
 const ABOARD = 0.1;
-const PADDLE = { width: 0.25, hand: 0.44, gap: 0.42 } as const;
+const PADDLE = { width: 0.25, hand: 0.3, gap: 0.3 } as const;
 const BLADE = boxOf("paddle", PADDLE.width)[1] * (1 - PADDLE.hand);
 const rowed = (phase: number): number => RIVER.travel * (phase + (surge(phase * RIVER.strokes) - surge(0)) / RIVER.strokes);
-/** The blade is steered by the stroke; the shaft lies on the rim, so the hands go where the rim lets them. */
+/** The shaft turns on the rim, so it can never pass through the side of the boat: blade and hands follow from its slant. */
 function paddling(phase: number) {
   const { ahead, down, pull } = stroke(phase * RIVER.strokes);
   const water = RIVER.deep - ABOARD;
-  const tip = [1.36 + ahead * 0.2, water + mix(0.17, -0.25, down)] as const;
   const rim = [GUFFA.width * 0.485 - GUFFA.back - 0.04, boxOf("quffa", GUFFA.width)[1] - GUFFA.draught + water + 0.07] as const;
-  const tool = -Math.atan2(tip[0] - rim[0], rim[1] - tip[1]);
+  const tool = -(0.62 + ahead * 0.2);
+  const low = water + mix(0.15, -0.22, down);
+  const tip = [rim[0] + (rim[1] - low) * Math.tan(-tool), low] as const;
   const near: Reach = [tip[0] + Math.sin(tool) * BLADE, tip[1] + Math.cos(tool) * BLADE, 0.02];
   return { near, tool, ahead, down, pull, tip };
 }
@@ -133,6 +134,8 @@ function rolling(phase: number) {
 
 // ---- a question is answered with the tablet it came from
 const ASK = { spot: 3.56, traveller: 1.35, height: 2.9, z: 0.42, width: 0.42 } as const;
+/** He follows the craftsman in along the wall, never beside him, and stops at his place. `lead`: how far the craftsman has got when he pushes. */
+const CAME = { from: -7.5, first: 0.1, last: 5.6, front: 0.5 } as const;
 const asker: Worker = { at: [ASK.traveller, GROUND, ASK.z], height: ASK.height };
 const SOURCE: Spot = [3.02, GROUND + 1.4, 0.4];
 const HANDED: Spot = [2.42, GROUND + 1.98, 0.68];
@@ -153,6 +156,8 @@ const SLOTS: readonly Spot[] = Array.from({ length: 9 }, (_, i): Spot => [3.64 +
 const FILLED = 3;
 const FILE = { spot: 4.76 } as const;
 
+/** From the seal's middle to the feet of the man pushing it. */
+export const SEAL_TO_MAN = 1.975;
 /** How far to the left of the seal's middle a thing can be and still be hidden by it. */
 const HIDDEN = 0.25;
 
@@ -173,7 +178,7 @@ const TRAYS = {
 
 /** Everything the scene draws beyond the wall and the man. It comes after the doors have opened. */
 interface Things {
-  update(view: View, phases: readonly number[], shown: (panel: number, x: number) => boolean): void;
+  update(view: View, phases: readonly number[], shown: (panel: number, x: number) => boolean, pressed: number): void;
 }
 
 export async function makeActs(kit: Kit): Promise<Acts> {
@@ -357,7 +362,7 @@ export async function makeActs(kit: Kit): Promise<Acts> {
       const { x: rolled } = rolling(phases[5]);
       cylinder.rotation.y = (rolled - LETTER.x) / SEAL.radius;
       weigh(view, phases[3]);
-      things?.update(view, phases, shown);
+      things?.update(view, phases, shown, pressed);
     },
   };
 }
@@ -430,7 +435,7 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
   return {
     made,
     fill: {
-      update({ time, delta }, phases, shown) {
+      update({ time, delta }, phases, shown, pressed) {
         kerbs.forEach((kerb) => { kerb.visible = shown(1, kerb.position.x - 0.1); });
         piers.forEach((pier) => { pier.visible = shown(1, pier.position.x - 0.1); });
 
@@ -506,15 +511,19 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
         move(source, at);
         source.rotation.set(-PRESS * (1 - upright) - taken * 0.25, 0, 0);
         source.visible = rest.visible = shown(6, SOURCE[0]);
-        traveller.group.visible = shown(6, ASK.traveller);
+        const lead = pressed - 6 * PANEL - SEAL_TO_MAN;
+        const came = ramp(lead, CAME.first, CAME.last);
+        const walked = mix(CAME.from, ASK.traveller, came);
+        const walks = ramp(came, 0, 0.03) * (1 - ramp(came, 0.94, 1));
+        traveller.group.visible = came > 0;
+        // in front of what stands at the wall, then back to it
+        traveller.group.position.set(walked, GROUND, ASK.z + CAME.front * (1 - ramp(came, 0.6, 0.95)));
         traveller.open("near", theirs < 0.3);
         const talk = Math.sin(time * 2.2) * 0.05;
         const [f, u, aside = 0] = reachTo(asker, [at[0] - ASK.width * 0.42, at[1] - 0.1, at[2] - 0.03], "near", -1);
         const near: Reach = [mix(0.58, f, theirs), mix(1.75 + talk, u, theirs), aside * theirs];
-        traveller.act(
-          { near, far: [mix(0.18, 0.36, taken), mix(1.36, 1.58, taken)], tool: 0, lean: mix(0.05, leanFor(near[0], near[1], ASK.height), theirs), look: mix(-0.04, 0.14, theirs), grip: theirs },
-          { distance: 0, amount: 0, time },
-        );
+        const asking: Pose = { near, far: [mix(0.18, 0.36, taken), mix(1.36, 1.58, taken)], tool: 0, lean: mix(0.05, leanFor(near[0], near[1], ASK.height), theirs), look: mix(-0.04, 0.14, theirs), grip: theirs };
+        traveller.act(mixPose(asking, strolling(traveller, walked, walks), walks), { distance: walked, amount: walks, time });
 
         books.forEach((book, i) => {
           if (i < FILLED) {

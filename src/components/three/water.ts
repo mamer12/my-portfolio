@@ -44,11 +44,11 @@ export function makeWater(kit: Kit, width: number, depth: number): Water {
     head: `${SURFACE}float gTop,gFoam,gLine;vec2 gS;vec4 gN;`,
     colour: /* glsl */ `if(uEnds.y-uEnds.x<.02||vLevel<.004)discard;gTop=step(.5,vN.y);vec2 w=vec2(vX+uDrift,gTop>.5?vW.z:vW.y);float under=vLevel*(1.-vO.y);
     vec4 a=texture2D(uNoise,w*vec2(.10,.23)+vec2(uTime*.02,uTime*.013)),b=texture2D(uNoise,w*vec2(.34,.8)+vec2(uTime*.05,-uTime*.02));gN=b;
-    float past=uBank.z-vX,churn=past>0.?uBank.w*exp(-past*1.5):0.;churn=max(churn,uDip.y*exp(-abs(vX-uDip.x)*7.));
+    float past=uBank.z-vX,churn=past>0.?uBank.w*exp(-past*1.5):0.;churn=max(churn,uDip.y*.62*exp(-abs(vX-uDip.x)*9.));
     float px=fwidth(under)+.002;gLine=(1.-gTop)*smoothstep(.055+px,0.,under)*(.55+.45*b.g);
     /* light comes down through the ripples in wavering bands and dies away with depth */
     float c1=1.-abs(a.r*2.-1.),c2=1.-abs(b.g*2.-1.),beams=pow(c1*c2,3.)*exp(-under*4.5);
-    gFoam=smoothstep(.55,.75,b.r*.55+a.g*.35+churn*.55)*smoothstep(.02,.3,churn)*mix(smoothstep(.34,.02,under),1.,gTop);
+    gFoam=smoothstep(.55,.75,b.r*.55+a.g*.35+churn*.55)*smoothstep(.02,.3,churn)*mix(smoothstep(past>0.?.34:.07,.02,under),1.,gTop);
     vec3 deep=mix(vec3(.003,.018,.026),vec3(.008,.040,.042),a.g),near=mix(vec3(.010,.070,.076),vec3(.020,.115,.108),b.r);
     vec3 c=mix(near,deep,1.-exp(-under*5.))*mix(1.,.45,smoothstep(.1,.62,under))+vec3(.16,.30,.23)*beams*.32;if(gTop>.5)c=mix(vec3(.004,.04,.06),vec3(.02,.15,.16),a.r);
     c=mix(c,vec3(.07,.30,.28),gLine*.7);c=mix(c,vec3(.80,.84,.78),gFoam);

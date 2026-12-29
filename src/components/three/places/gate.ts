@@ -5,7 +5,7 @@ import { glide, loadPixels, makeDust, mix, nextFrame, patch, rest, type Kit, typ
 import { GARNET, matter, merge, type Part } from "../matter";
 import { career } from "@/lib/story";
 import { fillLayer, makeLayers } from "../pictures";
-import { makeActs } from "./gate-acts";
+import { SEAL_TO_MAN as ARMS, makeActs } from "./gate-acts";
 import { BAND, COUNT, PANEL as LENGTH, ROW, foldFor, makeNames, panelAt } from "./gate-fold";
 
 /** Babylon. A gold seal rolls across glazed brick and leaves the career behind it. */
@@ -16,8 +16,6 @@ const RADIUS = LENGTH / (Math.PI * 2);
 const ROLL_IN = 2.6;
 /** How far past the finished panel the seal stops, so the man pushing it has room. */
 const AHEAD = 2.05;
-/** From the seal's middle to the feet of the man pushing it. */
-const ARMS = 1.975;
 const GROUND = -BAND / 2 + 0.16;
 /** The share of each stop he spends at his work, measured from its middle. */
 const ACT = [-0.24, 0.12] as const;
@@ -124,7 +122,10 @@ function makeSeal(kit: Kit, uniforms: Record<string, THREE.IUniform>): { readonl
     normal: "normalize(normalize(vec3(vO.x,0.,vO.z))+vec3(cos(gPh),0.,sin(gPh))*(gG.x*1.5+(gN.b-.502)*.07)+vec3(0,1,0)*(gG.y*1.5+(gN.a-.502)*.07))",
   });
   const seal = new THREE.Group();
-  seal.add(new THREE.Mesh(new THREE.CylinderGeometry(RADIUS, RADIUS, BAND, 160, 1, true), material));
+  const roll = new THREE.Mesh(new THREE.CylinderGeometry(RADIUS, RADIUS, BAND, 160, 1, true), material);
+  // it starts outside the picture: without this it counts as out of view, and the doors open before its shader is there
+  roll.frustumCulled = false;
+  seal.add(roll);
   const caps = new THREE.Group();
   const profile = [[0, 0.42], [0.2, 0.42], [0.24, 0.4], [0.26, 0.34], [0.5, 0.31], [0.88, 0.27], [1.02, 0.2], [1.05, 0.13], [1.03, 0.07], [1.045, 0.03], [1.02, -0.02]].map(
     ([x, y]) => new THREE.Vector2(x * RADIUS, y),
@@ -142,7 +143,9 @@ function makeSeal(kit: Kit, uniforms: Record<string, THREE.IUniform>): { readonl
       }),
     ];
   });
-  caps.add(new THREE.Mesh(merge(parts), matter(kit)));
+  const ends = new THREE.Mesh(merge(parts), matter(kit));
+  ends.frustumCulled = false;
+  caps.add(ends);
   seal.add(caps);
   return { seal, caps };
 }

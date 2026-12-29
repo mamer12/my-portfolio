@@ -1,10 +1,9 @@
 import * as THREE from "three";
 import { ramp } from "@/lib/frame";
-import { show } from "../cutout";
 import { makeFigure } from "../figure";
 import { perform } from "../perform";
 import { makeWisdomActs, RULE } from "./wisdom-acts";
-import { loadRelief, makeDust, patch, nextFrame, type MakePlace } from "../kit";
+import { loadRelief, makeDust, mix, patch, nextFrame, type MakePlace } from "../kit";
 import { GARNET, matter, merge, type Part } from "../matter";
 import { makeRoom } from "../room";
 
@@ -14,6 +13,8 @@ const RETE = 4.15;
 /** Where the throne sits on the rim. */
 const THRONE = RADIUS + 0.12;
 const STOPS = 5;
+/** How far up it hangs while it is out of the way. */
+const HOISTED = 4.4;
 
 /** The closing view. From the gallery, down onto the desks. */
 const SHOT = { turn: -0.3, near: 0.72, eye: 4.6, look: -0.7, at: 1, roll: 0.03 } as const;
@@ -79,6 +80,7 @@ export const makeWisdom: MakePlace = async (kit) => {
 
   const dust = makeDust(kit, "#ffb85c");
   const actor = perform(scholar, room, 2.1, acts.hands);
+  instrument.scale.setScalar(RULE.scale);
   scene.add(instrument, acts.group, scholar.group, dust.points);
 
   return {
@@ -90,10 +92,11 @@ export const makeWisdom: MakePlace = async (kit) => {
       stars.rotation.z = turn;
       rule.rotation.z = RULE.angle(position);
       u.uTurn.value = turn;
-      // it makes room for the lessons in the middle, then comes back for the last word
-      show(instrument, Math.max(1 - ramp(position, 1.35, 1.55), ramp(position, 4.45, 4.65)), RULE.scale);
+      // it is drawn up out of the picture for the lessons in the middle, and let down again for the last word
+      const down = Math.max(1 - ramp(position, 1.15, 1.6), ramp(position, 4.4, 4.75));
+      instrument.visible = down > 0.01;
       instrument.rotation.set(view.y * 0.2 - 0.04, view.x * 0.3 - 0.06, 0);
-      instrument.position.set(RULE.x, RULE.y, 0);
+      instrument.position.set(RULE.x, RULE.y + mix(HOISTED, 0, down), 0);
       acts.update(view, position, room.entrance(view, 2.1));
       actor.update(view, position, acts.poses);
       room.frame(view, SHOT);
