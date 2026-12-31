@@ -44,7 +44,8 @@ async function showing(page, place, at) {
 async function still([place, [at, area]]) {
   const page = await open({ width: 1920, height: 1200 }, WORDS);
   await showing(page, place, at);
-  await sharp(await page.screenshot()).extract(area).resize(1600).webp({ quality: 76 }).toFile(`public/art/still-${place}.webp`);
+  const picture = await sharp(await page.screenshot()).extract(area).toBuffer();
+  await Promise.all([["", 1600], ["-s", 1000]].map(([size, width]) => sharp(picture).resize(width).webp({ quality: 76 }).toFile(`public/art/still-${place}${size}.webp`)));
   await page.close();
 }
 

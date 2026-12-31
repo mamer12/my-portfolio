@@ -3,6 +3,8 @@
  * The words are in lib/i18n. Components import from here and from there; they never hold copy of their own.
  */
 
+import { articles } from "./articles";
+
 export const site = {
   /** The name in Latin letters, for structured data. */
   name: "Mustafa Al-Mosuli",
@@ -47,6 +49,8 @@ export interface Project {
   /** A short silent recording, without file extension. */
   readonly video: string;
   readonly repo: string;
+  /** An article about it on this site, in English. */
+  readonly article?: string;
 }
 
 export const projects: readonly Project[] = [
@@ -56,7 +60,8 @@ export const projects: readonly Project[] = [
     stack: ["TypeScript", "React", "Three.js", "Claude Agent SDK"],
     image: "/work/dev-factory.webp",
     video: "/work/dev-factory",
-    repo: "https://github.com/mamer12/dev-factory",
+    repo: articles.devFactory.repo,
+    article: articles.devFactory.path,
   },
   {
     id: "shamash",

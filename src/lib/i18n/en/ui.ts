@@ -19,7 +19,7 @@ export const ui = {
   menu: { label: "Main", open: "Menu", close: "Close" },
   sheet: { close: "Close" },
   resume: "Résumé",
-  projects: { open: "Watch it work", code: "Code on GitHub", built: "Built with" },
+  projects: { open: "Watch it work", code: "Code on GitHub", article: "What I learned", built: "Built with" },
   footer: { label: "Footer", privacy: "Privacy", top: "Back to top", note: "No cookies, no tracking." },
   missing: {
     title: "This tablet is missing.",
@@ -56,6 +56,8 @@ export const form = {
 /** The other words of the CV are in lib/cv. */
 export const cv = {
   title: "CV",
+  description:
+    "CV of Mustafa Al-Mosuli, senior backend and AI engineer. Six years in telecom and fintech with Python, FastAPI, PostgreSQL, Kafka, and LLM systems. Read it here or download the PDF.",
 } as const;
 
 export const seo = {

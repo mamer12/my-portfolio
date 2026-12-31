@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { Article } from "@/lib/articles";
 import { site } from "@/lib/content";
 import { LANGS, copyFor, pathFor, type Lang } from "@/lib/i18n";
 
@@ -93,15 +94,16 @@ export function metadataFor(lang: Lang): Metadata {
 
 const pageTitle = (lang: Lang, title: string): string => `${title} | ${copyFor(lang).person.name}`;
 
-/** The résumé page is only there to be printed. */
+/** The résumé in plain words: the page that answers a search for the skills in it. */
 export function cvMetadata(lang: Lang): Metadata {
-  const { cv, seo } = copyFor(lang);
+  const { comma, cv, person } = copyFor(lang);
+  const { description } = cv;
+  const title = `${cv.title}${comma}${person.role}`;
   return {
-    title: cv.title,
-    description: seo.description,
-    robots: { index: false, follow: false },
+    title,
+    description,
     alternates: addressesOf(lang, "/cv"),
-    ...cardFor(lang, "/cv", { title: pageTitle(lang, cv.title), description: seo.description }),
+    ...cardFor(lang, "/cv", { title: pageTitle(lang, title), description }),
   };
 }
 
@@ -112,6 +114,20 @@ export function privacyMetadata(lang: Lang): Metadata {
     description,
     alternates: addressesOf(lang, "/privacy"),
     ...cardFor(lang, "/privacy", { title: pageTitle(lang, title), description }),
+  };
+}
+
+/** Only in the language it is written in, so it names no other. */
+export function articleMetadata({ path, title, description, published, picture, share }: Article): Metadata {
+  const { person } = copyFor("en");
+  const url = `${site.url}${path}`;
+  const images = [{ url: `${site.url}${share}`, width: 1200, height: 630, alt: picture.alt }];
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "article", locale: OG_LOCALE.en, url, title, description, siteName: person.name, publishedTime: published, authors: [site.url], images },
+    twitter: { card: "summary_large_image", title, description, images: images.map((image) => image.url), creator: "@mamer12" },
   };
 }
 
