@@ -7,10 +7,20 @@ import { Rosette } from "@/components/ui/rosette";
 import { TextLink } from "@/components/ui/text-link";
 
 /** The picture used without 3D. Hidden while the 3D scene runs, and then never fetched: a lazy picture that is not shown stays where it is. */
-export function Still({ place }: { readonly place: string }) {
+export function Still({ place, first = false }: { readonly place: string; readonly first?: boolean }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img className="scene-still" src={`/art/still-${place}.webp`} alt="" width={1600} height={1000} loading="lazy" />
+    <img
+      className="scene-still"
+      src={`/art/still-${place}.webp`}
+      srcSet={`/art/still-${place}-s.webp 1000w, /art/still-${place}.webp 1600w`}
+      sizes="100vw"
+      alt=""
+      width={1600}
+      height={1000}
+      loading="lazy"
+      fetchPriority={first ? "high" : undefined}
+    />
   );
 }
 
@@ -51,7 +61,7 @@ export function Scene({ id, lang, first = false }: SceneProps) {
       aria-label={name}
     >
       <div className="scene-pin">
-        <Still place={PLACES[id]} />
+        <Still place={PLACES[id]} first={first} />
         <div className="grid scene-grid">
           {beats.map(({ title, figure, when, text, note, links }, i) => (
             <Passage key={title} lang={lang} title={title} figure={figure} when={when} text={text} note={note} on={i === 0} opening={first && i === 0}>

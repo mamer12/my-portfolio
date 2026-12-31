@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 const SITE = process.env.SITE_URL ?? "http://localhost:3111";
 const MAIL = /^https:\/\/([\w-]+\.)*emailjs\.com\//;
 const LANGS = [
-  { lang: "en", home: "/", base: "", dir: "ltr", other: "/ar", title: "Have a system", missing: "This tablet is missing." },
+  { lang: "en", home: "/", base: "", dir: "ltr", other: "/ar", title: "Building something people", missing: "This tablet is missing." },
   { lang: "ar", home: "/ar", base: "/ar", dir: "rtl", other: "/", title: "عندك نظام", missing: "اللوح الذي تبحث عنه مفقود." },
 ];
 const get = (path) => fetch(`${SITE}${path}`, { redirect: "manual" });
@@ -189,4 +189,35 @@ test("the 3D, the sound and the form keep to the content policy", { timeout: 600
   await page.waitForSelector(".contact-form[data-state=success]");
   assert.deepEqual([...broken, ...(await page.evaluate(() => window.broken))], []);
   await close();
+});
+
+test("a browser without 3D gets the article from the start: nothing jumps, and the doors are not fetched", { timeout: 60000 }, async () => {
+  const flat = await chromium.launch({ channel: process.env.CV_BROWSER ?? "chrome", args: ["--disable-gpu", "--disable-3d-apis"] });
+  try {
+    for (const { home } of LANGS) {
+      const page = await flat.newPage({ viewport: { width: 412, height: 823 } });
+      const doors = [];
+      page.on("request", (request) => { if (/\/art\/doors/.test(request.url())) doors.push(request.url()); });
+      await page.addInitScript(() => {
+        window.jumped = 0;
+        new PerformanceObserver((list) => { for (const entry of list.getEntries()) window.jumped += entry.value; }).observe({ type: "layout-shift", buffered: true });
+      });
+      await page.goto(`${SITE}${home}`, { waitUntil: "load" });
+      // longer than the page waits before it asks for the 3D
+      await page.waitForTimeout(2500);
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains("motion")), false);
+      const jumped = await page.evaluate(() => window.jumped);
+      assert.ok(jumped < 0.1, `${home} moved by ${jumped}`);
+      assert.deepEqual(doors, []);
+      // someone who scrolls before the page has given up on the 3D stays where they are
+      await page.reload({ waitUntil: "commit" });
+      await page.waitForFunction(() => document.body?.scrollHeight > 3000);
+      const from = await page.evaluate(() => { window.scrollTo({ top: 1500, behavior: "instant" }); return window.scrollY; });
+      await page.waitForTimeout(2500);
+      assert.equal(await page.evaluate(() => window.scrollY), from);
+      await page.close();
+    }
+  } finally {
+    await flat.close();
+  }
 });

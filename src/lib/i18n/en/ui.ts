@@ -56,6 +56,8 @@ export const form = {
 /** The other words of the CV are in lib/cv. */
 export const cv = {
   title: "CV",
+  description:
+    "CV of Mustafa Al-Mosuli, senior backend and AI engineer. Six years in telecom and fintech with Python, FastAPI, PostgreSQL, Kafka, and LLM systems. Read it here or download the PDF.",
 } as const;
 
 export const seo = {

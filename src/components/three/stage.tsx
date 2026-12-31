@@ -20,15 +20,8 @@ const SETTLE = 3200;
 const MOVED = 4;
 const MUTED = "sound-off";
 
-const hasWebGL = (): boolean => {
-  try {
-    const context = document.createElement("canvas").getContext("webgl2");
-    context?.getExtension("WEBGL_lose_context")?.loseContext();
-    return context !== null;
-  } catch {
-    return false; // some browsers throw instead of returning null
-  }
-};
+/** Tried once, before the first paint: see START in layout/document. */
+const hasWebGL = (): boolean => document.documentElement.dataset.flat === undefined;
 
 /** The scene on screen, so its passage can stay in view when the page changes shape. */
 const current = (): Element | null =>
@@ -112,7 +105,8 @@ export function Stage() {
     const giveUp = () => {
       if (cancelled) return;
       drop();
-      const seen = current();
+      // only a pinned page changes shape here; an article stays exactly where its reader is
+      const seen = root.classList.contains("motion") ? current() : null;
       root.classList.remove("motion");
       delete root.dataset.stage;
       if (window.scrollY > 0) seen?.scrollIntoView({ behavior: "instant" });
