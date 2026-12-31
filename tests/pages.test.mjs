@@ -7,7 +7,7 @@ import { load } from "./load.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const text = (path) => readFile(new URL(path, ROOT), "utf8");
-const [meta, { copyFor }, content, { default: sitemap }] = await Promise.all(["app/metadata", "lib/i18n", "lib/content", "app/sitemap"].map((path) => load(path)));
+const [meta, { copyFor }, content, { default: sitemap }, { articles }] = await Promise.all(["app/metadata", "lib/i18n", "lib/content", "app/sitemap", "lib/articles"].map((path) => load(path)));
 const { site } = content;
 const LANGS = ["en", "ar"];
 
@@ -33,7 +33,7 @@ test("a missing page has no canonical address, no other language and nothing to 
   for (const lang of LANGS) assert.ok(meta.missingMetadata.title.absolute.includes(copyFor(lang).ui.missing.title));
 });
 test("the site map lists the public pages in both languages", () => {
-  assert.deepEqual(sitemap().map(({ url }) => url), ["", "/ar", "/cv", "/ar/cv", "/privacy", "/ar/privacy"].map((path) => `${site.url}${path}`));
+  assert.deepEqual(sitemap().map(({ url }) => url), ["", "/ar", "/cv", "/ar/cv", "/privacy", "/ar/privacy", "/writing/dev-factory"].map((path) => `${site.url}${path}`));
 });
 test("search engines may show the résumé page, and it describes itself", () => {
   for (const lang of LANGS) {
@@ -41,6 +41,18 @@ test("search engines may show the résumé page, and it describes itself", () =>
     assert.equal(page.robots, undefined);
     assert.ok(page.title.includes(copyFor(lang).person.role));
     assert.notEqual(page.description, copyFor(lang).seo.description);
+  }
+});
+test("an article is only offered in the language it is written in", () => {
+  for (const article of Object.values(articles)) {
+    const page = meta.articleMetadata(article);
+    const address = `${site.url}${article.path}`;
+    assert.deepEqual(page.alternates, { canonical: address });
+    assert.equal(page.openGraph.type, "article");
+    assert.equal(page.openGraph.url, address);
+    assert.equal(page.openGraph.publishedTime, article.published);
+    assert.ok(article.description.length <= 160, "search engines cut longer descriptions");
+    assert.equal(sitemap().find(({ url }) => url === address).alternates, undefined);
   }
 });
 test("every picture shown without 3D has a small version for phones", async () => {
@@ -63,6 +75,7 @@ test("every public file that is named exists", async () => {
   const files = (await readdir(new URL("src/", ROOT), { recursive: true })).filter((file) => /\.(tsx?|css)$/.test(file));
   const sources = await Promise.all([...files.map((file) => `src/${file}`), "public/site.webmanifest", "next.config.ts"].map(text));
   const named = new Set(sources.flatMap((source) => [...source.matchAll(/["'(](\/(?:art|assets|cursors|people|work)\/[\w./-]+\.\w+|\/[\w-]+\.(?:png|ico|jpg|webmanifest))["')]/g)].map(([, path]) => path)));
+  for (const { picture, share } of Object.values(articles)) named.add(picture.src).add(share);
   for (const { image, video } of content.projects) [image, `${video}.mp4`].forEach((path) => named.add(path));
   assert.ok(named.size > 12);
   const redirected = ["/assets/files/MustafaAmer.pdf", "/assets/files/CV.pdf"];

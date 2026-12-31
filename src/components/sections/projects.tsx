@@ -16,13 +16,14 @@ export function Projects({ lang }: { readonly lang: Lang }) {
         <Still place="street" />
         <div className="grid scene-grid">
           <Passage lang={lang} title={street.title} text={street.text} on />
-          {projects.map(({ id, title, stack, image, video, repo }) => (
+          {projects.map(({ id, title, stack, image, video, repo, article }) => (
             <Passage key={id} lang={lang} title={title} when={stack.join(comma)} text={words[id].summary} on={false}>
               <Sheet label={ui.projects.open} shut={ui.sheet.close} title={title} meta={`${ui.projects.built} ${stack.join(comma)}`} wide>
                 {/* a background, not a poster: a poster is fetched at once, also while the details are shut */}
                 <video src={`${video}.mp4`} style={{ backgroundImage: `url(${image})` }} aria-label={words[id].imageAlt} controls muted loop playsInline preload="none" />
               </Sheet>
               <TextLink lang={lang} href={repo} icon="arrow"><Bidi text={ui.projects.code} /></TextLink>
+              {article ? <TextLink lang={lang} href={article} icon="arrow">{ui.projects.article}</TextLink> : null}
             </Passage>
           ))}
         </div>

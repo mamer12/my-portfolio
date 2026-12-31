@@ -20,7 +20,7 @@ export const ui: Shape<typeof en.ui> = {
   menu: { label: "القائمة الرئيسية", open: "القائمة", close: "إغلاق" },
   sheet: { close: "إغلاق" },
   resume: "حمّل السيرة",
-  projects: { open: "شاهد العرض", code: "الكود على GitHub", built: "التقنيات المستخدمة:" },
+  projects: { open: "شاهد العرض", code: "الكود على GitHub", article: "ما تعلّمته (بالإنجليزية)", built: "التقنيات المستخدمة:" },
   footer: { label: "أسفل الصفحة", privacy: "الخصوصية", top: "العودة إلى الأعلى", note: "لا كوكيز ولا تتبّع." },
   missing: {
     title: "اللوح الذي تبحث عنه مفقود.",

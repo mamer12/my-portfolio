@@ -19,7 +19,7 @@ export const ui = {
   menu: { label: "Main", open: "Menu", close: "Close" },
   sheet: { close: "Close" },
   resume: "Résumé",
-  projects: { open: "Watch it work", code: "Code on GitHub", built: "Built with" },
+  projects: { open: "Watch it work", code: "Code on GitHub", article: "What I learned", built: "Built with" },
   footer: { label: "Footer", privacy: "Privacy", top: "Back to top", note: "No cookies, no tracking." },
   missing: {
     title: "This tablet is missing.",
