@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { articles } from "@/lib/articles";
+import { site } from "@/lib/content";
 import { LANGS } from "@/lib/i18n";
 import { addressesOf } from "./metadata";
 
@@ -9,10 +11,12 @@ const PAGES = [
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return PAGES.flatMap(({ page, ...rest }) =>
+  const pages = PAGES.flatMap(({ page, ...rest }) =>
     LANGS.map((lang) => {
       const { canonical, languages } = addressesOf(lang, page);
       return { url: String(canonical), ...rest, alternates: { languages: languages as Record<string, string> } };
     }),
   );
+  const writing = Object.values(articles).map(({ path, published }) => ({ url: `${site.url}${path}`, lastModified: published, priority: 0.8 }));
+  return [...pages, ...writing];
 }

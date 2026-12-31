@@ -54,6 +54,19 @@ describe("answers", { concurrency: true }, () => {
       assert.doesNotMatch(visible, /rel="canonical"|hreflang="x-default"|og:url/i);
     }
   });
+  test("the article: its words and its author are in the HTML, and the first page leads to it", async () => {
+    const path = "/writing/dev-factory";
+    const answer = await get(path);
+    const html = await answer.text();
+    assert.equal(answer.status, 200);
+    assert.equal(html.match(/<h1/g).length, 1);
+    assert.ok(html.includes("Now an agent is only finished when its records say so."));
+    assert.doesNotMatch(html, /<link rel="alternate" hrefLang/i);
+    const data = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, json]) => JSON.parse(json));
+    const [person, post] = ["Person", "BlogPosting"].map((type) => data.find((one) => one["@type"] === type));
+    assert.equal(post.author["@id"], person["@id"]);
+    for (const { home } of LANGS) assert.ok((await (await get(home)).text()).includes(`href="${path}"`), home);
+  });
   test("the words, the way to write and both languages are in the HTML itself", async () => {
     for (const { home, base, lang, dir, title, other } of LANGS) {
       const html = (await (await get(home)).text()).replace(/<script(?! type="application)[\s\S]*?<\/script>/g, "");
