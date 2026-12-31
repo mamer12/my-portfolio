@@ -32,8 +32,21 @@ test("a missing page has no canonical address, no other language and nothing to 
   assert.equal(meta.missingMetadata.openGraph, null);
   for (const lang of LANGS) assert.ok(meta.missingMetadata.title.absolute.includes(copyFor(lang).ui.missing.title));
 });
-test("the site map lists the public pages in both languages, and not the résumé page", () => {
-  assert.deepEqual(sitemap().map(({ url }) => url), ["", "/ar", "/privacy", "/ar/privacy"].map((path) => `${site.url}${path}`));
+test("the site map lists the public pages in both languages", () => {
+  assert.deepEqual(sitemap().map(({ url }) => url), ["", "/ar", "/cv", "/ar/cv", "/privacy", "/ar/privacy"].map((path) => `${site.url}${path}`));
+});
+test("search engines may show the résumé page, and it describes itself", () => {
+  for (const lang of LANGS) {
+    const page = meta.cvMetadata(lang);
+    assert.equal(page.robots, undefined);
+    assert.ok(page.title.includes(copyFor(lang).person.role));
+    assert.notEqual(page.description, copyFor(lang).seo.description);
+  }
+});
+test("every picture shown without 3D has a small version for phones", async () => {
+  const stills = (await readdir(new URL("public/art/", ROOT))).filter((file) => /^still-[a-z]+\.webp$/.test(file));
+  assert.equal(stills.length, 8);
+  for (const still of stills) await assert.doesNotReject(access(new URL(`public/art/${still.replace(".webp", "-s.webp")}`, ROOT)), still);
 });
 test("one theme colour everywhere", async () => {
   const manifest = JSON.parse(await text("public/site.webmanifest"));

@@ -55,6 +55,8 @@ export const form: Shape<typeof en.form> = {
 
 export const cv: Shape<typeof en.cv> = {
   title: "السيرة الذاتية",
+  description:
+    "السيرة الذاتية لمصطفى الموصلي، مهندس أول، Backend وذكاء اصطناعي. ست سنوات في الاتصالات والتقنية المالية مع Python وFastAPI وPostgreSQL وKafka وأنظمة LLM. اقرأها هنا أو نزّل ملف PDF.",
 };
 
 export const seo: Shape<typeof en.seo> = {

@@ -93,15 +93,16 @@ export function metadataFor(lang: Lang): Metadata {
 
 const pageTitle = (lang: Lang, title: string): string => `${title} | ${copyFor(lang).person.name}`;
 
-/** The résumé page is only there to be printed. */
+/** The résumé in plain words: the page that answers a search for the skills in it. */
 export function cvMetadata(lang: Lang): Metadata {
-  const { cv, seo } = copyFor(lang);
+  const { comma, cv, person } = copyFor(lang);
+  const { description } = cv;
+  const title = `${cv.title}${comma}${person.role}`;
   return {
-    title: cv.title,
-    description: seo.description,
-    robots: { index: false, follow: false },
+    title,
+    description,
     alternates: addressesOf(lang, "/cv"),
-    ...cardFor(lang, "/cv", { title: pageTitle(lang, cv.title), description: seo.description }),
+    ...cardFor(lang, "/cv", { title: pageTitle(lang, title), description }),
   };
 }
 

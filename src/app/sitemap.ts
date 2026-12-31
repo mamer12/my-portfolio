@@ -4,6 +4,7 @@ import { addressesOf } from "./metadata";
 
 const PAGES = [
   { page: "/", changeFrequency: "monthly", priority: 1 },
+  { page: "/cv", changeFrequency: "monthly", priority: 0.8 },
   { page: "/privacy", changeFrequency: "yearly", priority: 0.2 },
 ] as const;
 
