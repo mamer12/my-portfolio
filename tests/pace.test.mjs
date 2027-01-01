@@ -15,6 +15,10 @@ test("work rests longer while the page moves, and longest when there is time to 
   const [resting, near, far] = [[900, 50], [0, 1], [0, 50]].map(([still, until]) => restAfter({ still, until, cost: 16 }));
   assert.ok(resting < near && near < far);
 });
+test("a visitor who reaches the next scene in ten seconds does not find it unprepared", () => {
+  const pieces = 60;
+  assert.ok((pieces * (restAfter({ still: 0, until: 10, cost: 16 }) + 50)) / 1000 < 10);
+});
 test("a piece of work that was felt is followed by a longer rest, within reason", () => {
   assert.ok(restAfter({ still: 0, until: 50, cost: 120 }) > restAfter({ still: 0, until: 50, cost: 16 }));
   assert.equal(restAfter({ still: 0, until: 50, cost: 1e6 }), restAfter({ still: 0, until: 50, cost: 300 }));

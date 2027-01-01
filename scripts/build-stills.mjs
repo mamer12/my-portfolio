@@ -1,10 +1,12 @@
 // Photographs the 3D scenes for the pictures used without 3D, and for the share image.
-// Usage: npm run dev, then npm run stills (or: npm run stills -- doors)
+// Usage: npm run dev, then npm run stills (or: npm run stills -- doors, npm run stills -- scenes evening)
 import { chromium } from "playwright";
 import sharp from "sharp";
 
 const url = process.env.SITE_URL ?? "http://localhost:3111";
 const WORDS = ".nav, .player, .scene-grid, .scene-where, .gate-loader, nextjs-portal { display: none !important; } .stage-shade { display: none !important; }";
+/** The words keep their room, so the page is as long as a visitor finds it. */
+const UNSEEN = ".nav, .player, .gate-loader, nextjs-portal, .stage-shade { display: none !important; } .scene-grid, .scene-where { visibility: hidden !important; } .scene-grid *, .scene-where * { visibility: hidden !important; }";
 /** How far through each scene to stop, and the part of the frame to keep. */
 const STILLS = {
   gate: [0.5, { left: 120, top: 420, width: 1700, height: 780 }],
@@ -48,6 +50,14 @@ async function still([place, [at, area]]) {
   await page.close();
 }
 
+/** A scene as it stands when the visitor arrives, for those who get there before it is ready. */
+async function arrival(place, name, viewport, width) {
+  const page = await open(viewport, UNSEEN);
+  await showing(page, place, 0);
+  await sharp(await page.screenshot()).resize(width).webp({ quality: 74 }).toFile(`public/art/scene-${place}${name}.webp`);
+  await page.close();
+}
+
 async function share() {
   const page = await open({ width: 1200, height: 630 }, ".nav, .player, .scene-where, .beat-links, .gate-loader, nextjs-portal { display: none !important; }");
   await showing(page, "gate", 0);
@@ -68,9 +78,12 @@ async function doors(name, viewport) {
   await page.close();
 }
 
+const arrivals = Object.keys(STILLS).filter((place) => !process.argv[3] || process.argv[3] === place).flatMap((place) => [[place, "", { width: 1600, height: 1000 }, 1600], [place, "-tall", { width: 430, height: 932 }, 860]]);
 const frontDoors = () => Promise.all([doors("doors", { width: 2520, height: 1050 }), doors("doors-tall", { width: 1100, height: 1100 })]);
-const places = process.argv[2] === "doors" ? [] : Object.entries(STILLS);
-await frontDoors();
+const only = process.argv[2];
+const places = only ? [] : Object.entries(STILLS);
+if (only !== "scenes") await frontDoors();
 if (places.length > 0) await share();
 for (let i = 0; i < places.length; i += 3) await Promise.all(places.slice(i, i + 3).map(still));
+if (only !== "doors") for (let i = 0; i < arrivals.length; i += 4) await Promise.all(arrivals.slice(i, i + 4).map((one) => arrival(...one)));
 await browser.close();
