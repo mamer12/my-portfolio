@@ -3,7 +3,7 @@
 export interface Moment {
   /** Milliseconds since the page last moved. */
   readonly still: number;
-  /** Seconds until the visitor reaches the scene being prepared, at the present pace. 0: it is on screen. */
+  /** Seconds until the visitor reaches the next scene that is not ready, at the present pace. 0: it is on screen. */
   readonly until: number;
   /** The longest frame since the last piece of work, in milliseconds. */
   readonly cost: number;
@@ -11,8 +11,8 @@ export interface Moment {
 
 /** The page has come to rest. */
 const RESTING = 250;
-/** Reached sooner than this, a scene cannot wait for the visitor to pause. */
-const SOON = 6;
+/** Reached sooner than this, in seconds, a scene cannot wait for the visitor to pause: getting one ready takes about half as long. */
+const SOON = 12;
 /** A frame that hardly anybody notices. */
 const SMOOTH = 50;
 

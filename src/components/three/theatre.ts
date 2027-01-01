@@ -4,6 +4,7 @@ import { clamp01, onFrame } from "@/lib/frame";
 import { awayFrom, byNeed, isLate, paceOf, restAfter } from "@/lib/pace";
 import { OPENING, makeDoors, type Doors } from "./doors";
 import { makeRoller, type Roller } from "./roller";
+import { Photographs } from "./photographs";
 import { Rehearsal } from "./rehearsal";
 import { StandIn } from "./stand-in";
 import { makeNoise, makeStudio, type Kit, type MakePlace, type Place, type View } from "./kit";
@@ -38,7 +39,7 @@ const AFTER_DOORS = 900;
 const FADE = 240;
 /** Doors that were opened early stay shut until there is something behind them, but no longer than this, in milliseconds. */
 const LONGEST_WAIT = 3000;
-/** The rest of a scene that is showing counts as this far away, in screens. */
+/** With a scene on screen that is not ready, work for the others counts as at least this far away, in screens. */
 const REACH = 3;
 /** Shaders built at the same time behind the shut doors. */
 const SIDE_BY_SIDE = 3;
@@ -116,6 +117,7 @@ export class Theatre {
   private moved = false;
   private readonly watcher: ResizeObserver;
   private readonly standIn: StandIn;
+  private readonly photographs: Photographs;
   /** The scene drawn on the canvas. */
   private on: PlaceId | null = null;
   /** The scene the page is told about, drawn or not. */
@@ -152,6 +154,7 @@ export class Theatre {
       fresh: new Set(),
       opened: waiting ? new Promise<void>((resolve) => { this.through = resolve; }) : Promise.resolve(),
     };
+    this.photographs = new Photographs(this.renderer, this.kit.small);
     this.tracks = [...document.querySelectorAll<HTMLElement>("[data-place]")].flatMap((element) => {
       const id = element.dataset.place;
       return isPlace(id) ? [{ id, element, beats: [...element.querySelectorAll<HTMLElement>(".beat")] }] : [];
@@ -227,6 +230,7 @@ export class Theatre {
         [object.material].flat().forEach((material: THREE.Material) => material.dispose());
       }),
     );
+    this.photographs.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss(); // gives back every texture at once
   }
@@ -344,7 +348,19 @@ export class Theatre {
    */
   private prepare(now: number, y: number, height: number): void {
     if (this.doors && (this.announced || this.opened > 0)) return; // nothing disturbs the doors
-    for (const index of byNeed(this.boxes, y, height)) {
+    const order = byNeed(this.boxes, y, height);
+    // whatever is left to do stands in the way of the next scene, so the time there is runs until the visitor gets there
+    const missing = order.map((index) => this.boxes[index]).find(({ track }) => !this.ready.has(track.id));
+    const left = missing ? awayFrom(missing, y, height) : Infinity;
+    if (now >= this.quietUntil) {
+      if (!this.rollerAsked) return this.callRoller();
+      // whichever way the visitor goes, the seal can roll in a picture of what is there
+      [order[0] + 1, order[0] - 1].forEach((index) => {
+        const box = this.boxes[index];
+        if (box && !this.ready.has(box.track.id) && awayFrom(box, y, height) > 0) this.photographs.ask(box.track.id);
+      });
+    }
+    for (const index of order) {
       const { track: { id }, ...span } = this.boxes[index];
       const away = awayFrom(span, y, height);
       const urgent = away <= 0 && !this.ready.has(id);
@@ -364,9 +380,8 @@ export class Theatre {
       if (urgent) this.preview(id, rehearsal.place);
       if (!this.ready.has(id) && (rehearsal.done || (urgent && rehearsal.presentable))) return this.enter(id, rehearsal, now);
       if (rehearsal.done) continue;
-      if (now - this.worked.at < this.rest(now, urgent ? 0 : Math.max(away, REACH), height)) return;
+      if (now - this.worked.at < this.rest(now, urgent ? 0 : left || Math.max(away, REACH), height)) return;
       this.worked = { at: now, cost: 0 };
-      if (!urgent && !this.rollerAsked) return this.callRoller();
       if (!urgent) this.fetchAhead(y, height);
       return rehearsal.step(urgent, atOnce);
     }
@@ -397,7 +412,7 @@ export class Theatre {
       .catch((error: unknown) => console.error("The rolling seal could not start", error));
   }
 
-  /** How long the next piece of work has to wait for the visitor. `away`: how far what it is for is, in screens. */
+  /** How long the next piece of work has to wait for the visitor. `away`: how far the next missing scene is, in screens. */
   private rest(now: number, away: number, height: number): number {
     const until = (away * height) / Math.max(this.scrolled.pace, 1);
     return restAfter({ still: now - this.scrolled.at, until, cost: this.worked.cost });
@@ -464,11 +479,11 @@ export class Theatre {
     const pair = [box.track, ...(next ? [next.track] : [])];
     const eased = rolled(change);
     const { x, radius } = this.sealAt(eased);
-    const bothReady = this.roller !== null && pair.every(({ id }) => this.ready.has(id)) && pair.some(({ id }) => id === this.on);
+    const bothReady = this.roller !== null && pair.every(({ id }) => this.canShow(id)) && pair.some(({ id }) => id === this.on);
     this.late = isLate(this.late, change, bothReady, x < -radius && this.on === box.track.id && this.darkAt === null);
     if (change > 0 && next && !this.late) {
       this.standIn.show(null, now);
-      this.cross(box.track, next.track, eased, delta);
+      this.cross(box.track, next.track, eased, delta, now);
     } else this.hold(next && change > 0.5 ? next.track : box.track, delta, now, (id) => (id === next?.track.id ? eased - 1 : eased));
     this.throughDoors(now);
     this.hover();
@@ -477,7 +492,7 @@ export class Theatre {
   /** One scene fills the screen. Another takes over in the dark; while it is not ready, its photograph is there. */
   private hold(track: Track, delta: number, now: number, slideOf: (id: PlaceId) => number): void {
     const { id } = track;
-    const ready = this.ready.has(id);
+    const ready = this.canShow(id);
     this.standIn.show(ready || this.waiting || this.doors ? null : id, now);
     if (this.doors) {
       this.on = ready ? id : null;
@@ -494,12 +509,12 @@ export class Theatre {
     }
     const shown = this.tracks.find((one) => one.id === this.on);
     // the view slides along as it would with the seal, so the seal can still take over
-    if (shown) this.draw(shown, delta, slideOf(shown.id), null);
+    if (shown) this.picture(shown, delta, slideOf(shown.id), null, now);
     if (this.on === null || this.on === id) this.show(id);
   }
 
   /** The seal rolls across: the next place on its left, this one still on its right. */
-  private cross(from: Track, to: Track, eased: number, delta: number): void {
+  private cross(from: Track, to: Track, eased: number, delta: number, now: number): void {
     const width = this.canvas.clientWidth;
     const tall = this.canvas.clientHeight;
     const { x, radius } = this.sealAt(eased);
@@ -507,9 +522,9 @@ export class Theatre {
     this.light(true);
     this.renderer.setScissorTest(true);
     this.renderer.setScissor(edge, 0, width - edge, tall);
-    if (edge < width) this.draw(from, delta, eased, null);
+    if (edge < width) this.picture(from, delta, eased, null, now);
     this.renderer.setScissor(0, 0, edge, tall);
-    if (edge > 0) this.draw(to, delta, eased - 1, { x, radius });
+    if (edge > 0) this.picture(to, delta, eased - 1, { x, radius }, now);
     this.renderer.setScissorTest(false);
     this.renderer.autoClear = false;
     this.renderer.clearDepth();
@@ -609,6 +624,18 @@ export class Theatre {
       if (beat.dataset.on !== on) beat.dataset.on = on;
     });
     track.element.dataset.live = String(live);
+  }
+
+  /** The scene itself, or its photograph while it is not ready. */
+  private canShow(id: PlaceId): boolean {
+    return this.ready.has(id) || (!this.doors && this.photographs.has(id));
+  }
+
+  private picture(track: Track, delta: number, slide: number, seal: View["seal"], now: number): void {
+    const { id } = track;
+    if (!this.ready.has(id)) return this.photographs.draw(id, now);
+    this.draw(track, delta, slide, seal);
+    this.photographs.drawLeaving(id, now);
   }
 
   private draw(track: Track, delta: number, slide: number, seal: View["seal"]): void {

@@ -216,6 +216,37 @@ test("the page never moves by itself; Play takes the visitor through it", { time
   await close();
 });
 
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test(`${viewport.width} wide: a visitor who hurries through never meets a dark screen between two scenes`, { timeout: 90000 }, async () => {
+    const { page, open, close } = await visit("/", { reducedMotion: "no-preference", viewport });
+    await open();
+    await page.waitForSelector(".player", { timeout: 30000 });
+    await page.waitForFunction(() => !document.documentElement.classList.contains("opening") && !document.documentElement.dataset.doors);
+    const dark = await page.evaluate(async () => {
+      const canvas = document.querySelector("canvas.stage");
+      const found = new Set();
+      const scroll = (end, ms, name) => new Promise((done) => {
+        const [start, begun] = [scrollY, performance.now()];
+        const step = (now) => {
+          const share = Math.max(0, Math.min((now - begun) / ms, 1));
+          scrollTo({ top: start + (end - start) * share, behavior: "instant" });
+          if (canvas.style.opacity === "0") found.add(name);
+          if (share < 1) requestAnimationFrame(step);
+          else done();
+        };
+        requestAnimationFrame(step);
+      });
+      for (const scene of document.querySelectorAll("[data-place]")) {
+        await scroll(scene.offsetTop, 1200, `into ${scene.dataset.place}`);
+        await scroll(scene.offsetTop + scene.offsetHeight - innerHeight, 2000, scene.dataset.place);
+      }
+      return [...found];
+    });
+    assert.deepEqual(dark, []);
+    await close();
+  });
+}
+
 test("a browser without 3D gets the article from the start: nothing jumps, and the doors are not fetched", { timeout: 60000 }, async () => {
   const flat = await chromium.launch({ channel: process.env.CV_BROWSER ?? "chrome", args: ["--disable-gpu", "--disable-3d-apis"] });
   try {
