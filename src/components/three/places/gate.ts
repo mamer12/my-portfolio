@@ -6,10 +6,11 @@ import { GARNET, matter, merge, type Part } from "../matter";
 import { career } from "@/lib/story";
 import { fillLayer, makeLayers } from "../pictures";
 import { LANE, SEAL_TO_MAN as ARMS, WALL, footing, makeActs } from "./gate-acts";
-import { BAND, COUNT, PANEL as LENGTH, ROW, foldFor, makeNames, panelAt } from "./gate-fold";
+import { BAND, COUNT, PANEL as LENGTH, ROW, foldFor, panelAt } from "@/lib/fold";
+import { makeNames } from "./gate-fold";
 
 /** Babylon. A gold seal rolls across glazed brick and leaves the career behind it. */
-const PANELS = ["gate", "rivers", "wheels", "balance", "ziggurat", "eye", "star", "palm"] as const;
+const PANELS = ["gate", "rivers", "ziggurat", "star"] as const;
 const N = PANELS.length;
 /** The seal shows the third panel already when the doors open. */
 const FIRST = 3;
@@ -23,7 +24,7 @@ const ACT = [-0.24, 0.12] as const;
 const LEAVE = 0.32;
 
 /** Palms flat on the gold, as far out as the seal is round there. */
-const onSeal: Pose = { ...pushing({ height: 3.05 }), near: [1.06, 2.07], far: [1.02, 1.86] };
+const onSeal: Pose = { ...pushing({ height: 3.05 }), near: [1.1, 1.92], far: [1.06, 1.68], lean: 0.62 };
 /** How far in front of the wall he works. */
 const DEPTH = 0.5;
 
@@ -168,11 +169,13 @@ const HALF = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 /** How far the last view turns to look back along the wall. */
 const TURN = THREE.MathUtils.degToRad(40);
 const WALL_END = N * LENGTH + 4;
+/** Any closer, and a very wide window cuts off the top of the wall. */
+const NEAREST = 12;
 
 /** From beside the seal, back along the wall, with the first panel and the seal both just inside the frame. */
 function alongWall(aspect: number): Shot {
   const [c, s, t] = [Math.cos(TURN), Math.sin(TURN), HALF * aspect * 0.9];
-  const near = (WALL_END * (c - t * s)) / (2 * t);
+  const near = Math.max((WALL_END * (c - t * s)) / (2 * t), NEAREST);
   const from = new THREE.Vector3(WALL_END - near * (t * c - s), -2.6, near * (c + t * s));
   return { from, to: from.clone().add(new THREE.Vector3(-s, HALF * 0.66, -c).multiplyScalar(near)) };
 }
@@ -196,9 +199,9 @@ export const makeGate: MakePlace = async (kit) => {
     uDim: { value: 1 },
     uCam: { value: 0 },
     uSpin: { value: 0 },
-    uLook: { value: new THREE.Vector2(24, 0) },
+    uLook: { value: new THREE.Vector2(12, 0) },
     uFold: { value: 0 },
-    uCols: { value: 4 },
+    uCols: { value: N as number },
     uSun: { value: new THREE.Vector3(0, 0, 1) },
   };
   const names = makeNames(career.beats.flatMap(({ label }) => label ?? []));
@@ -233,7 +236,7 @@ export const makeGate: MakePlace = async (kit) => {
     },
     update(view) {
       const { tall } = view;
-      const position = view.progress * N; // eight panels, then a look back along them all
+      const position = view.progress * N; // four panels, then a look back along them all
       const end = ramp(position, N - 1 + LEAVE, N);
       const intro = 1 - ramp(position, 0, 0.7);
       born = Math.min(1, born + view.delta / ROLL_IN);
@@ -265,7 +268,7 @@ export const makeGate: MakePlace = async (kit) => {
       const walk = mixPose(strolling(mason, manX, 1), onSeal, push);
       const work: Pose = act && working > 0 ? mixPose(walk, act.pose(phase, view.time, at), working) : walk;
       const gaze: Pose = { near: hanging(mason, "near"), far: hanging(mason, "far"), tool: 0, lean: 0.05, look: -0.06 };
-      mason.open("near", looking > 0.5 || (k === 6 && working > 0.5));
+      mason.open("near", looking > 0.5 || (k === 3 && working > 0.5));
       mason.face(mix(-1, 1, Math.max(act?.way === 1 ? ramp(working, 0, 0.5) : 0, looking)));
       mason.group.position.set(manX, GROUND + footing(manX) + (k === 1 ? working * Math.sin(view.time * 1.3) * 0.015 : 0), mix(LANE, DEPTH, stand));
       mason.act(mixPose(work, gaze, looking), step);
@@ -282,7 +285,12 @@ export const makeGate: MakePlace = async (kit) => {
         mix(mix(-2.5, -2.9, intro), last.from.y, end) - view.y * 0.4,
         mix(mix(11.6, 10.4, intro) * wide, last.from.z, end),
       );
-      camera.lookAt(mix(cx + mix(0, -0.5, intro), last.to.x, end), mix(mix(1.5, 1.42, intro) + tall * 1.2, last.to.y, end), mix(mix(0.1, 0.4, intro), last.to.z, end));
+      // he looks straight ahead and the picture is moved up instead, or the seal would seem to topple
+      const up = mix(1.5, 1.42, intro) + tall * 1.2;
+      const level = 1 - end;
+      const rise = (level * (up - camera.position.y)) / (camera.position.z * 2 * HALF);
+      camera.setViewOffset(view.width, view.height, 0, -rise * view.height, view.width, view.height);
+      camera.lookAt(mix(cx + mix(0, -0.5, intro), last.to.x, end), mix(mix(up, last.to.y, end), camera.position.y, level), mix(mix(0.1, 0.4, intro), last.to.z, end));
       wall.scale.set(mix(24, 110, end) * Math.max(1, aspect / 1.6), mix(22 * wide * 1.15, 90, end), 1);
       wall.position.x = mix(cx, middle, end);
 

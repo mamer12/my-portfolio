@@ -12,7 +12,7 @@ const RADIUS = 2.1;
 const RETE = 4.15;
 /** Where the throne sits on the rim. */
 const THRONE = RADIUS + 0.12;
-const STOPS = 5;
+const STOPS = 2;
 /** How far up it hangs while it is out of the way. */
 const HOISTED = 4.4;
 
@@ -92,8 +92,8 @@ export const makeWisdom: MakePlace = async (kit) => {
       stars.rotation.z = turn;
       rule.rotation.z = RULE.angle(position);
       u.uTurn.value = turn;
-      // it is drawn up out of the picture for the lessons in the middle, and let down again for the last word
-      const down = Math.max(1 - ramp(position, 1.15, 1.6), ramp(position, 4.4, 4.75));
+      // it is drawn up out of the picture for the copies in the middle, and let down again for the last word
+      const down = Math.max(1 - ramp(position, 0.3, 0.56), ramp(position, 1.42, 1.72));
       instrument.visible = down > 0.01;
       instrument.rotation.set(view.y * 0.2 - 0.04, view.x * 0.3 - 0.06, 0);
       instrument.position.set(RULE.x, RULE.y + mix(HOISTED, 0, down), 0);

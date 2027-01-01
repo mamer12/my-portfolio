@@ -79,6 +79,10 @@ const LANDED = Array.from({ length: LETTERS + EARLIER }, (_, i) => ({
   turn: [-0.75 + ((i * 3) % 4) * 0.16, (((i * 5) % 7) / 6 - 0.5) * 0.9, (((i * 4) % 9) / 8 - 0.5) * 1.1] as const,
 }));
 
+/** To lift the gate he stands further back, or his robe would hang through it. */
+const BACK = 0.34;
+const lifter: Worker = { ...scribe, at: [scribe.at[0], scribe.at[1], scribe.at[2] - BACK] };
+
 // ---- the canal comes through the quay behind a board
 const GATE = { x: (QUAY.gap[0] + QUAY.gap[1]) / 2, z: 0.71, width: 1.4 } as const;
 const PLANKS = 0.98;
@@ -197,7 +201,7 @@ export async function makeArchiveActs(kit: Kit): Promise<ArchiveActs> {
     (p) => {
       // both hands on the bar: he bends to it, then straightens as it comes up
       const y = barAt(p) + 0.02;
-      const near = reachTo(scribe, [GATE.x + PLANKS * 0.31, y, GATE.z + 0.03], "near");
+      const near = reachTo(lifter, [GATE.x + PLANKS * 0.31, y, GATE.z + 0.03], "near");
       return { tool: BAR, near, far: along(near, BAR, 0.24), ...posture(near[0], near[1], TALL) };
     },
     // the mooring rope is off its post and hangs from one hand; the other arm waves them off
@@ -305,7 +309,7 @@ export async function makeArchiveActs(kit: Kit): Promise<ArchiveActs> {
   return {
     group,
     poses,
-    hands: [{ near: prop("stylus", STYLUS, [0.5, 0.4]), far: note, ground }, { ground }, { near: new THREE.Group(), ground }, { open: true, far: mooring, ground }],
+    hands: [{ near: prop("stylus", STYLUS, [0.5, 0.4]), far: note, ground }, { ground }, { near: new THREE.Group(), ground, back: BACK }, { open: true, far: mooring, ground }],
     update(view, position) {
       walkBy(view, position);
       boatmen.forEach((man) => { if (position < 2.5) man.give("near", null); });

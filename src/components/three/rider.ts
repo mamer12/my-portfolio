@@ -38,8 +38,8 @@ const pointing = ([tool, swing]: Way): Triple => [Math.sin(tool) * Math.cos(swin
 
 const THIGH: Triple = [0.36, 0.135, 0.17];
 const REINS = { near: [0.36, 0.2, 0.05], far: [0.37, 0.17, -0.045] } as const;
-/** Up and forward, when the neck comes up toward him. */
-const TIGHT: Triple = [0.03, 0.12, 0];
+/** Up and forward, when the neck comes up toward him; and the hands apart, one on either side of it. */
+const TIGHT = { near: [0.03, 0.12, 0.1], far: [0.03, 0.12, -0.06] } as const;
 const HEART: Triple = [0.15, 0.37, 0.0];
 /** The reins lie here, over the front of the saddle, while he needs both hands. */
 const LAID: Triple = [0.31, 0.075, -0.05];
@@ -129,7 +129,7 @@ export async function makeRider(kit: Kit, height: number, ground: number): Promi
   };
 
   const spark = { at: new THREE.Vector3(), bright: 0 };
-  const [hand, held] = [new THREE.Vector3(), new THREE.Matrix4()];
+  const [hand, nearEnd, held] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Matrix4()];
 
   /** What the body does, with the horse under it. */
   const sit = (distance: number, effort: number, time: number, p: number, hands: { readonly near: Hold; readonly far: Hold }) => {
@@ -190,7 +190,7 @@ export async function makeRider(kit: Kit, height: number, ground: number): Promi
 
   /** The near hand through the whole poem. */
   const nearHand = (p: number, low: number): Hold => {
-    const holding = add(REINS.near, TIGHT, horseAct(p).rear);
+    const holding = add(REINS.near, TIGHT.near, horseAct(p).rear);
     const [hilt, shaft, roll, quill] = [back(now.sword.at), back(now.spear.at), back(now.letter.at), back(now.pen.at)];
     const out = add(hilt, pointing(SHEATHED), -PULL);
     const clear = add(shaft, pointing(LEANS), 0.2);
@@ -234,7 +234,7 @@ export async function makeRider(kit: Kit, height: number, ground: number): Promi
 
   /** The far hand keeps the reins until he needs it for the letter. */
   const farHand = (p: number): Hold => {
-    const holding = add(REINS.far, TIGHT, horseAct(p).rear);
+    const holding = add(REINS.far, TIGHT.far, horseAct(p).rear);
     const grips = add(PAGE, pointing(PAGE_WAY), -STACK);
     const pulled = add(add(grips, pointing(PAGE_WAY), 0.03), [0, 0, 1], halfOpen(0) - halfOpen(1));
     const keys: readonly Key[] = [
@@ -299,7 +299,9 @@ export async function makeRider(kit: Kit, height: number, ground: number): Promi
       // the reins go to the far hand, and stay on the saddle when it leaves them
       spot(LAID, hand);
       if (p < LETTER.find) hand.copy(man.grips.far.position);
-      reins.draw(bits, hand.add(man.group.position), horseAct(p).rear * 0.07);
+      // when he rears each hand has its own rein
+      nearEnd.lerpVectors(hand, man.grips.near.position, swell(p, REAR.gather, REAR.up, REAR.down, REAR.still - 0.018)).add(man.group.position);
+      reins.draw(bits, { l: nearEnd, r: hand.add(man.group.position) }, horseAct(p).rear);
     },
   };
 }

@@ -1,36 +1,6 @@
 import * as THREE from "three";
-import { bend, turnedFacing, type Point } from "./shapes";
+import { bend } from "./shapes";
 import type { Maker } from "./vessels";
-
-/** What the poem and the night have in them. */
-
-/** The eight-pointed star: long rays and short ones, every ray cut to a ridge. */
-export const star: Maker = (w) => {
-  const R = w / 2;
-  const rays = (first: number, long: number, foot: number, high: number) => {
-    const faces: number[] = [];
-    for (let i = 0; i < 4; i++) {
-      const angle = first + (i * Math.PI) / 2;
-      const put = (r: number, turn: number, z: number): Point => [Math.cos(angle + turn) * r, Math.sin(angle + turn) * r, z];
-      const [tip, left, right] = [put(long, 0, 0), put(foot, Math.PI / 8, 0), put(foot, -Math.PI / 8, 0)];
-      for (const side of [1, -1]) {
-        const ridge = put(foot * 0.72, 0, side * high);
-        const heart: Point = [0, 0, side * high * 0.8];
-        for (const [a, b, c] of [[tip, left, ridge], [ridge, right, tip], [ridge, left, heart], [heart, right, ridge]]) faces.push(...(side > 0 ? [...a, ...b, ...c] : [...a, ...c, ...b]));
-      }
-    }
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(faces, 3));
-    geometry.computeVertexNormals();
-    return geometry;
-  };
-  return [
-    { geometry: rays(0, R, R * 0.36, R * 0.15), stuff: "plaster", tint: "#f2c25c" },
-    { geometry: rays(Math.PI / 4, R * 0.78, R * 0.34, R * 0.1), stuff: "plaster", tint: "#c98a35" },
-    { geometry: turnedFacing([[R * 0.2, R * 0.08], [R * 0.19, R * 0.16], [R * 0.15, R * 0.19], [R * 0.13, R * 0.165]], 24), stuff: "gold" },
-    { geometry: new THREE.SphereGeometry(R * 0.14, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).rotateX(Math.PI / 2).translate(0, 0, R * 0.14), stuff: "glaze", tint: "#8e1206" },
-  ];
-};
 
 /** A new moon, round in the hand: thick in the middle, two sharp horns. Open to the upper left. */
 export const moon: Maker = (w) => {

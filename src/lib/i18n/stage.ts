@@ -8,17 +8,17 @@ interface StageWords {
    * The name under each panel of the frieze, when the whole career is seen at once. Drawn on a canvas that knows no
    * direction, so Arabic that begins with a figure needs a right-to-left mark in front.
    */
-  readonly plates: readonly [string, string, string, string, string, string, string, string];
+  readonly plates: readonly [string, string, string, string];
 }
 
 export const STAGE: Readonly<Record<Lang, StageWords>> = {
   en: {
     player: { play: "Play", pause: "Pause", subject: "the tour", mute: "Mute", sound: "Sound" },
-    plates: ["The gate", "US team", "8 automations", "A digital lender", "10M records moved", "Identity, payments", "Arabic assistant", "Call centre"],
+    plates: ["The gate", "Three companies", "200M records moved", "Arabic assistant"],
   },
   ar: {
     player: { play: "تشغيل", pause: "إيقاف", subject: "الجولة", mute: "كتم", sound: "الصوت" },
-    plates: ["البوابة", "فريق أمريكي", "\u200f8 عمليات تلقائية", "شركة تمويل رقمية", "نقل 10 ملايين سجل", "الهوية والدفع", "مساعد بالعراقي", "مركز الاتصال"],
+    plates: ["البوابة", "ثلاث شركات", "نقل 200 مليون سجل", "مساعد بالعراقي"],
   },
 };
 

@@ -28,7 +28,11 @@ export interface Hands {
   readonly open?: boolean;
   /** What he stands on, if it is higher than the floor of the scene. */
   readonly ground?: number;
+  /** He takes a step back from the viewer for it, so that his knees and clothes are clear of what he works on. */
+  readonly back?: number;
 }
+/** How far in front of the wall he stands. */
+const STANDS = 0.35;
 
 export interface Actor {
   update(view: View, position: number, actions: readonly Action[], going?: Journey): void;
@@ -49,7 +53,10 @@ export function perform(figure: Figure, room: Room, station: number, hands: read
       const x = room.entrance(view, station);
       const arriving = ramp(station - x, 0, 0.5);
       const walking = Math.max(arriving, moving);
-      const step = { distance: x + travelled, amount: walking, time: view.time };
+      const near = hands.findIndex(({ back = 0 }, i) => back > 0 && presence(position, i) > 0);
+      const share = near < 0 ? 0 : presence(position, near);
+      const back = share * (hands[near]?.back ?? 0);
+      const step = { distance: x + travelled + back * 2, amount: Math.max(walking, share * (1 - share) * 2), time: view.time };
       const idle = strolling(figure, x + travelled, walking);
       // between two passages both weights are small, so his hands pass through rest
       const working = actions.reduce<Pose>((pose, action, i) => {
@@ -63,7 +70,7 @@ export function perform(figure: Figure, room: Room, station: number, hands: read
       const free = 1 - Math.min(1, (working.grip ?? 0) * 2);
       const [forward, up, aside] = working.near;
       const pointed: Pose = { ...working, near: [forward, up - view.y * 0.12 * free, aside], look: working.look + view.y * 0.12 };
-      figure.group.position.set(x, FLOOR + (hands[beat]?.ground ?? 0), 0.35);
+      figure.group.position.set(x, FLOOR + (hands[beat]?.ground ?? 0), STANDS - back);
       figure.face(mix(1, -1, walking));
       figure.act(mixPose(mixPose(pointed, idle, moving), pushing(figure), arriving), step);
     },

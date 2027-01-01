@@ -18,9 +18,9 @@ const leaves = (value, path = "") =>
 const english = leaves({ ...en, stage: STAGE.en });
 const arabic = new Map(leaves({ ...ar, stage: STAGE.ar }));
 
-/** The figures of a sentence as numbers: "10M+" and "10 ملايين" are the same one. "3D" and "9th" are words. */
+/** The figures of a sentence as numbers: "10M+" and "10 ملايين" are the same one, and so are "200M+" and "200 مليون". "3D" and "9th" are words. */
 const figures = (text) =>
-  [...text.matchAll(/(\d[\d,]*)(M\b| ملايين)?(D\b|th\b)?/g)]
+  [...text.matchAll(/(\d[\d,]*)(M\b| ملايين| مليون)?(D\b|th\b)?/g)]
     .filter(([, , , word]) => !word)
     .map(([, digits, million]) => Number(digits.replaceAll(",", "")) * (million ? 1e6 : 1))
     .sort((a, b) => a - b);
@@ -31,8 +31,8 @@ test("nothing is missing in either language, and links and passages match", () =
 test("each scene has as many passages in both languages: the 3D counts them", () => {
   const counts = ({ scenes }) => Object.entries(scenes).map(([id, { beats }]) => [id, beats.length]);
   assert.deepEqual(counts(ar), counts(en));
-  assert.deepEqual(counts(en), [["career", 9], ["numbers", 4], ["ai", 6], ["skills", 3]]);
-  assert.equal(STAGE.en.plates.length, 8);
+  assert.deepEqual(counts(en), [["career", 5], ["numbers", 4], ["ai", 3], ["skills", 2]]);
+  assert.equal(STAGE.en.plates.length, 4);
 });
 test("every figure and year is the same", () => {
   for (const [path, text] of english) assert.deepEqual(figures(arabic.get(path)), figures(text), path);
@@ -54,6 +54,9 @@ test("Arabic names no product or company that the English site does not name", (
 });
 test("a figure set large is part of its headline", () => {
   for (const { title, figure } of [...en.scenes.numbers.beats, ...ar.scenes.numbers.beats]) assert.ok(title.includes(figure));
+});
+test("the event pipeline is told as what Mustafa did: its architecture and review, not the running of it", () => {
+  for (const [path, text] of [...english, ...arabic]) assert.doesNotMatch(text, /pipeline (that )?handles|pipeline I designed|ويعالج نظام الرسائل|نظام(اً)? (صمّمتُه|يعالج)/, path);
 });
 test("the claims Mustafa took back stay out", () => {
   for (const [path, text] of [...english, ...arabic]) assert.doesNotMatch(text, /monolith|to the cloud|السحاب|visa|relocat|remote|عن بُعد|تأشيرة/i, path);

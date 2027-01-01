@@ -28,6 +28,12 @@ export interface Plan {
   /** In place of the general headline and profile. */
   readonly headline?: string;
   readonly profile?: string;
+  /** One line under the contact details. */
+  readonly note?: string;
+  /** Points said in this version's own words, with the same figures. */
+  readonly points?: Readonly<Partial<Record<Point, string>>>;
+  /** false leaves out the short courses. */
+  readonly courses?: boolean;
   /** The skills shown for the group "own". */
   readonly own?: Skills;
 }

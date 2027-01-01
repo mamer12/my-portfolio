@@ -25,7 +25,9 @@ export const TAKEN_UP = 0.135;
 const LID = 0.68;
 const TAILS = 6;
 /** Lifts the painted black a little. */
-const COAT = 1.15;
+const COAT = 1.1;
+/** Short hair scatters light: it glows softly at a slant and never mirrors the lamp as polished stone would. */
+const HAIR = { relief: 2.4, specular: 0.7, sheen: 0.14, sheenRough: 0.4, tint: "#5a5560" } as const;
 
 const about = (axis: THREE.Vector3, angle: number) => new THREE.Quaternion().setFromAxisAngle(axis, angle);
 /** A short pulse every `every` seconds: a blink, an ear turned to a sound. */
@@ -79,13 +81,19 @@ export const makeGroundShade = (ground: number): THREE.ShaderMaterial =>
 function lightEdge(material: THREE.Material): void {
   if (!(material instanceof THREE.MeshPhysicalMaterial) || material.name !== "horse") return;
   material.color.setScalar(COAT);
+  material.normalScale.setScalar(HAIR.relief);
+  material.specularIntensity = HAIR.specular;
+  material.sheen = HAIR.sheen;
+  material.sheenRoughness = HAIR.sheenRough;
+  material.sheenColor.set(HAIR.tint);
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    // the painted gloss runs from 0.27 up: groomed, but hair
+    shader.fragmentShader = shader.fragmentShader.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=.38+roughnessFactor*.42;").replace(
       "#include <emissivemap_fragment>",
       "#include <emissivemap_fragment>\nfloat edge=1.-abs(dot(normal,normalize(vViewPosition)));totalEmissiveRadiance+=vec3(.10,.16,.32)*edge*edge*edge+vec3(.002,.003,.005);",
     );
   };
-  material.customProgramCacheKey = () => "horse-edge";
+  material.customProgramCacheKey = () => "horse-hair";
 }
 
 interface Shank {

@@ -1,15 +1,14 @@
 import * as THREE from "three";
-import { clamp01, ramp } from "@/lib/frame";
-import type { Fold } from "./gate-fold";
+import { ramp } from "@/lib/frame";
+import { COUNT, type Fold } from "@/lib/fold";
 import { loadProps, type MakeProp } from "../cutout";
 import { along, hanging, makeFigure, mixPose, mixReach, strolling, type Figure, type Pose, type Reach } from "../figure";
 import { mix, nextFrame, type Kit, type View } from "../kit";
 import { linkAll } from "../link";
 import { carrying, reachTo, type Carrying, type Spot, type Worker } from "../props/carry";
-import { PAN, TRAY } from "../props/works";
+import { TRAY } from "../props/works";
 import { boxOf } from "../props/index";
-import { STILL, coast, hang, lean as leaning, leanFor, lifted, lookAt, stroke, surge, sway, type Sway } from "../props/motion";
-import { swellAt } from "../props/clay";
+import { leanFor, lifted, lookAt, stroke, surge } from "../props/motion";
 import { makeWater } from "../water";
 
 /** What he does at each panel of the frieze. Positions are measured from the panel's left edge. */
@@ -83,37 +82,6 @@ function paddling(phase: number) {
   return { near, tool, ahead, down, pull, tip };
 }
 
-// ---- eight wheels: he starts the first, the rest take it up
-const WHEELS = Array.from({ length: 8 }, (_, i) => [0.74 + (3 - (i % 4)) * 1.094, i < 4 ? 0.57 : -0.56] as const);
-const WHEEL = { width: 1.02, z: 0.28, spot: 4.72, grip: 0.45, from: 0.3, turn: 1.9, first: 0.3, let: 0.42, second: 0.5 } as const;
-/** How far the first wheel has been pushed round: it gathers speed under his hand, runs on alone, and is pushed again. */
-function pushed(phase: number): number {
-  const speed = (2 * WHEEL.turn) / WHEEL.first;
-  return phase < WHEEL.first ? WHEEL.turn * (phase / WHEEL.first) ** 2 : WHEEL.turn + speed * (Math.min(phase, WHEEL.let + WHEEL.turn / speed) - WHEEL.first);
-}
-/** Where on the rim his hand is, and how firmly it is there. */
-function onRim(phase: number) {
-  const speed = (2 * WHEEL.turn) / WHEEL.first;
-  const again = clamp01((phase - WHEEL.let) / (WHEEL.turn / speed));
-  const back = ease(phase, WHEEL.first, WHEEL.let);
-  const turned = phase < WHEEL.first ? pushed(phase) : phase < WHEEL.let ? WHEEL.turn * (1 - back) : WHEEL.turn * again;
-  const off = Math.max(Math.sin(back * Math.PI), ease(phase, WHEEL.let + WHEEL.turn / speed, 0.75));
-  return { angle: WHEEL.from + turned, off };
-}
-
-// ---- a balance: silver is counted into the empty pan until it lies level
-const PIVOT = [2.48, 0.86, 0.38] as const;
-const ARM = 1.16;
-const PANS = { width: 0.72, spot: 4.66, most: 0.27 } as const;
-const PAN_TALL = boxOf("pan", PANS.width)[1];
-const INGOT = 0.29;
-/** A stone weight lies in the other pan. */
-const DUCK = 0.42;
-const INGOT_TALL = boxOf("ingot", INGOT)[1];
-const COINED = 3;
-/** Two bars side by side on the floor of the pan, one on top. They lie toward the front, where the rim does not hide them. Measured from the ring the pan hangs by. */
-const IN_PAN: readonly Spot[] = [0, 1, 2].map((i): Spot => [i === 2 ? 0.02 : 0.03, -(PAN.floor - PAN.ring) * PAN_TALL + INGOT_TALL * (i === 2 ? 1.52 : 0.62) + 0.012, i === 2 ? 0.11 : i ? 0.03 : 0.2]);
-
 // ---- a tower: the last course of bricks
 const BRICK = 0.31;
 const COLUMN = (i: number): number => 2.02 + i * BRICK;
@@ -137,19 +105,6 @@ export function climb(x: number): number {
   return mix(TERRACE[flight], TERRACE[flight + 1], (whole + ramp(step - whole, 0.55, 1)) / 6);
 }
 
-// ---- a letter is signed by rolling a seal across it
-const LETTER = { x: 3.74, y: 0.3, z: 0.34, width: 0.84, spot: 4.52, from: 0.24, to: 0.72 } as const;
-const SEAL = { width: 0.15, hand: 0.2, radius: 0.057 } as const;
-const LETTER_TALL = boxOf("blank", LETTER.width)[1];
-function rolling(phase: number) {
-  const rolled = ease(phase, LETTER.from, LETTER.to);
-  const x = LETTER.x + LETTER.width * mix(-0.4, 0.4, rolled);
-  const y = LETTER.y - LETTER_TALL * 0.02;
-  const face = LETTER.z + LETTER.width * 0.105 + swellAt(x - LETTER.x, y - LETTER.y, LETTER.width * 0.98, LETTER_TALL * 0.97, LETTER.width * 0.028);
-  const touch = ease(phase, 0.04, LETTER.from) * (1 - ease(phase, LETTER.to, 0.92));
-  return { rolled, x, y: y + boxOf("handseal", SEAL.width)[1] * (0.5 - SEAL.hand), z: face + SEAL.radius + 0.004, touch };
-}
-
 // ---- a question is answered with the tablet it came from
 const ASK = { spot: 3.56, traveller: 1.35, height: 2.9, z: 0.42, width: 0.42 } as const;
 /** He follows the craftsman in along the wall, never beside him, and stops at his place. `lead`: how far the craftsman has got when he pushes. */
@@ -166,14 +121,6 @@ function answer(phase: number) {
   return { at, upright: ease(given, 0.05, 0.6), taken, theirs: ease(phase, 0.34, 0.5), mine: ease(phase, 0.02, 0.14) * (1 - ease(phase, 0.56, 0.74)) };
 }
 
-// ---- shelves are filled with tablets
-const TABLET = 0.25;
-const SHELVES = [0.51, -0.23, -0.97] as const;
-const ON_SHELF = 0.196;
-const SLOTS: readonly Spot[] = Array.from({ length: 9 }, (_, i): Spot => [3.64 + (i % 3) * 0.27, SHELVES[Math.floor(i / 3)] + ON_SHELF, 0.27]);
-const FILLED = 3;
-const FILE = { spot: 4.76 } as const;
-
 /** From the seal's middle to the feet of the man pushing it. */
 export const SEAL_TO_MAN = 1.975;
 /** How far to the left of the seal's middle a thing can be and still be hidden by it. */
@@ -189,9 +136,7 @@ const inHand = (spot: number, { ahead, up }: Tray): Spot => [spot - ahead, GROUN
 const STAND = 0.47;
 const STAND_TALL = boxOf("stand", STAND)[1];
 const TRAYS = {
-  silver: { wide: 0.68, ahead: 0.4, up: 1.5 },
   bricks: { wide: 0.68, ahead: 0.5, up: 1.46 },
-  tablets: { wide: 0.5, ahead: 0.44, up: 1.5 },
 } as const satisfies Record<string, Tray>;
 
 /** Everything the scene draws beyond the wall and the man. It comes after the doors have opened. */
@@ -201,7 +146,7 @@ interface Things {
 
 export async function makeActs(kit: Kit): Promise<Acts> {
   const group = new THREE.Group();
-  const panels = Array.from({ length: 8 }, (_, i) => {
+  const panels = Array.from({ length: COUNT }, (_, i) => {
     const panel = new THREE.Group();
     panel.position.x = i * PANEL;
     group.add(panel);
@@ -215,44 +160,13 @@ export async function makeActs(kit: Kit): Promise<Acts> {
   water.mesh.geometry.translate((RIVER.from + RIVER.to) / 2, 0, 0);
   panels[1].add(guffa, water.mesh);
   const paddle = new THREE.Group().add(prop("paddle", PADDLE.width, [0.5, PADDLE.hand]));
-  const seal = new THREE.Group();
-  const cylinder = prop("handseal", SEAL.width, [0.5, SEAL.hand]);
-  seal.add(cylinder);
 
-  // the balance is weighed out here, because his hands have to follow the pans
-  let tilt: Sway | null = null;
-  let swings: readonly [Sway, Sway] = [STILL, STILL];
-  let hooks: readonly [number, number] = [0, 0];
-  const hookAt = (side: 0 | 1): Spot => {
-    const angle = tilt?.at ?? PANS.most;
-    const way = side ? 1 : -1;
-    return [PIVOT[0] + way * Math.cos(angle) * ARM, PIVOT[1] + way * Math.sin(angle) * ARM, PIVOT[2]];
-  };
-  const inPan = (side: 0 | 1, [x, y, z]: Spot): Spot => {
-    const [hx, hy, hz] = hookAt(side);
-    const { at } = swings[side];
-    return [hx + x * Math.cos(at) - y * Math.sin(at), hy + x * Math.sin(at) + y * Math.cos(at), hz + z];
-  };
-
-  const silver = carrying({
-    worker: workerAt(PANS.spot), count: COINED, high: 0.1, grasp: [0.05, 0.05, 0.02],
-    tray: inHand(PANS.spot, TRAYS.silver), stand: onStand(PANS.spot, TRAYS.silver),
-    pile: (i) => [i === 2 ? 0.15 : i ? -0.15 : 0, INGOT_TALL * (i === 0 ? 1.55 : 0.55), 0],
-    place: (i) => inPan(1, IN_PAN[i]),
-  });
   const bricks = carrying({
     worker: workerAt(BUILD.spot), count: BRICKS.length - LAID, high: 0.1, grasp: [0.1, 0.05, 0.05],
     tray: inHand(BUILD.spot, TRAYS.bricks), stand: onStand(BUILD.spot, TRAYS.bricks),
     pile: (i) => [i % 2 ? 0.157 : -0.157, 0.086 + (i < 2 ? 0.172 : 0), 0],
     place: (i) => BRICKS[LAID + i],
   });
-  const tablets = carrying({
-    worker: workerAt(FILE.spot), count: SLOTS.length - FILLED, high: 0.08, grasp: [0.1, 0.0, 0.05],
-    tray: inHand(FILE.spot, TRAYS.tablets), stand: onStand(FILE.spot, TRAYS.tablets),
-    pile: (i) => [((i * 7) % 5) * 0.006 - 0.012, 0.028 + (SLOTS.length - FILLED - 1 - i) * 0.053, 0],
-    place: (i) => SLOTS[FILLED + i],
-  });
-
   const pose = (near: Reach, far: Reach, more: Partial<Pose> = {}): Pose => ({ near, far, tool: 0, lean: 0.04, look: 0, ...more });
   const list: readonly (Act | null)[] = [
     null,
@@ -265,34 +179,7 @@ export async function makeActs(kit: Kit): Promise<Acts> {
         return pose(near, along(near, tool, PADDLE.gap), { tool, lean: 0.24 + ahead * 0.12 - pull * 0.04, look: 0.08, sit: 1 });
       },
     },
-    {
-      spot: WHEEL.spot,
-      way: 1,
-      pose: (phase) => {
-        const { angle, off } = onRim(phase);
-        const [x, y] = WHEELS[0];
-        const far = WHEEL.grip + off * 0.14;
-        const [f, u, aside] = reachTo(workerAt(WHEEL.spot), [x + Math.cos(angle) * far, y + Math.sin(angle) * far, WHEEL.z + 0.05 + off * 0.16], "near");
-        const rest = ease(phase, 0.72, 0.95);
-        const [forward, up] = [mix(f, idle[0], rest), mix(u, idle[1], rest)];
-        return pose([forward, up, mix(aside ?? 0, idle[2] ?? 0, rest)], hangs, { lean: leanFor(forward, up, TALL), look: lookAt(forward, up, TALL) * (1 - rest * 0.6), grip: 1 - off });
-      },
-    },
-    { spot: PANS.spot, way: 1, pose: silver.pose },
     { spot: BUILD.spot, way: 1, pose: bricks.pose },
-    {
-      spot: LETTER.spot,
-      way: 1,
-      pose: (phase) => {
-        const { x, y, z, touch } = rolling(phase);
-        const me = workerAt(LETTER.spot);
-        const [f, u, aside = 0] = reachTo(me, [x, y, z], "near");
-        // the other hand steadies the letter by its edge
-        const [ff, fu, fa = 0] = reachTo(me, [LETTER.x + LETTER.width * 0.5, LETTER.y - 0.16, LETTER.z + 0.06], "far");
-        const near: Reach = [mix(0.44, f, touch), mix(1.72, u, touch), mix(0.1, aside, touch)];
-        return pose(near, [mix(hangs[0], ff, touch), mix(hangs[1], fu, touch), mix(hangs[2] ?? 0, fa, touch)], { lean: mix(0.04, leanFor(near[0], near[1], TALL), touch), look: lookAt(near[0], near[1], TALL) + 0.05, grip: 1 });
-      },
-    },
     {
       spot: ASK.spot,
       way: 1,
@@ -303,22 +190,9 @@ export async function makeActs(kit: Kit): Promise<Acts> {
         return pose(near, hangs, { lean: mix(0.04, leanFor(near[0], near[1], TALL), mine), look: mix(-0.02, lookAt(near[0], near[1], TALL) * 0.7, mine) });
       },
     },
-    { spot: FILE.spot, way: 1, pose: tablets.pose },
   ];
 
-  /** Weighs what lies in the pans and lets everything that hangs swing. */
-  const weigh = ({ delta, time }: View, phase: number) => {
-    const load = [0, 1, 2].reduce((sum, i) => sum + silver.settled(phase, i), 0);
-    const goal = leaning(COINED, load, PANS.most);
-    // a jump, or a page at rest, shows the balance where it would have settled
-    tilt = tilt === null || delta <= 0 ? { at: goal, speed: 0 } : sway(tilt, goal, 22, 2.6, delta);
-    const next = [hookAt(0)[0], hookAt(1)[0]] as const;
-    const idle = Math.sin(time * 1.1) * 0.0006;
-    swings = delta <= 0 ? [STILL, STILL] : [hang(swings[0], next[0] - hooks[0] + idle, 0.8, 1.1, delta), hang(swings[1], next[1] - hooks[1] - idle, 0.8, 1.1, delta)];
-    hooks = next;
-  };
-
-  const tools = [null, paddle, null, null, null, seal, null, null];
+  const tools = [null, paddle, null, null];
   let things: Things | null = null;
   /** Panels whose things came late, while someone was looking: they step out of the wall. */
   const late = panels.map(() => 1);
@@ -331,7 +205,7 @@ export async function makeActs(kit: Kit): Promise<Acts> {
       makeFigure(kit, "traveller", ASK.height, 0.7),
       ...Array.from({ length: kit.small ? 2 : 4 }, (_, i) => makeFigure(kit, i % 2 ? "youth" : "mason", SMALL, 0.1)),
     ]);
-    const { fill, made } = await furnish(prop, traveller, people, { silver, bricks, tablets, inPan, hookAt, tiltAt: () => tilt?.at ?? PANS.most, swingAt: (side) => swings[side].at });
+    const { fill, made } = await furnish(prop, traveller, people, bricks);
     for (const picture of [...kit.fresh]) {
       kit.fresh.delete(picture);
       kit.renderer.initTexture(picture);
@@ -377,27 +251,14 @@ export async function makeActs(kit: Kit): Promise<Acts> {
       guffa.position.set(x, GROUND + RIVER.deep - GUFFA.draught + boxOf("quffa", GUFFA.width)[1] / 2 + bob, GUFFA.z);
       guffa.rotation.set(Math.sin(view.time * 0.9) * 0.012, 0, Math.sin(view.time * 1.3 + 0.9) * 0.012 - busy * pull * 0.045);
 
-      const { x: rolled } = rolling(phases[5]);
-      cylinder.rotation.y = (rolled - LETTER.x) / SEAL.radius;
-      weigh(view, phases[3]);
       things?.update(view, phases, shown, pressed);
     },
   };
 }
 
-interface Shared {
-  readonly silver: Carrying;
-  readonly bricks: Carrying;
-  readonly tablets: Carrying;
-  inPan(side: 0 | 1, spot: Spot): Spot;
-  hookAt(side: 0 | 1): Spot;
-  tiltAt(): number;
-  swingAt(side: 0 | 1): number;
-}
-
 /** Builds what stands at each panel, a few pieces a frame, so the page never stops for it. */
-async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figure[], { silver, bricks, tablets, inPan, hookAt, tiltAt, swingAt }: Shared): Promise<{ readonly made: readonly THREE.Object3D[][]; readonly fill: Things }> {
-  const made: THREE.Object3D[][] = Array.from({ length: 8 }, () => []);
+async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figure[], bricks: Carrying): Promise<{ readonly made: readonly THREE.Object3D[][]; readonly fill: Things }> {
+  const made: THREE.Object3D[][] = Array.from({ length: COUNT }, () => []);
   const put = <T extends THREE.Object3D>(panel: number, thing: T, [x, y, z]: Spot = [0, 0, 0]): T => {
     thing.position.set(x, y, z);
     made[panel].push(thing);
@@ -420,96 +281,39 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
   });
   await nextFrame();
 
-  const wheels = WHEELS.map(([x, y]) => put(2, prop("wheel", WHEEL.width), [x, y, WHEEL.z]));
-  const speeds = WHEELS.map(() => 0);
-  const spins = WHEELS.map(() => 0);
+  const wall = BRICKS.map((spot) => put(2, prop("brick", BRICK), spot));
+  const hod = serve(2, BUILD.spot, TRAYS.bricks);
+  const stairs = FLIGHT.from.map((x, i) => put(2, prop("steps", FLIGHT.wide), [x + FLIGHT.wide / 2, (TERRACE[i] + TERRACE[i + 1]) / 2, 0.27]));
+  const loads = people.map(() => put(2, prop("brick", 0.1)));
+  people.forEach((person) => put(2, person.group));
   await nextFrame();
 
-  const beam = put(3, prop("beam", 2.45), PIVOT);
-  const pans = ([0, 1] as const).map((side) => put(3, prop("pan", PANS.width, [0.5, PAN.ring]), hookAt(side)));
-  const weight = put(3, prop("duck", DUCK, [0.5, 1]));
-  const ingots = IN_PAN.map(() => put(3, prop("ingot", INGOT)));
-  const coins = serve(3, PANS.spot, TRAYS.silver);
-  await nextFrame();
-
-  const wall = BRICKS.map((spot) => put(4, prop("brick", BRICK), spot));
-  const hod = serve(4, BUILD.spot, TRAYS.bricks);
-  const stairs = FLIGHT.from.map((x, i) => put(4, prop("steps", FLIGHT.wide), [x + FLIGHT.wide / 2, (TERRACE[i] + TERRACE[i + 1]) / 2, 0.27]));
-  const loads = people.map(() => put(4, prop("brick", 0.1)));
-  people.forEach((person) => put(4, person.group));
-  await nextFrame();
-
-  const blank = put(5, prop("blank", LETTER.width), [LETTER.x, LETTER.y, LETTER.z]);
-  const imprint = put(5, prop("imprint", LETTER.width), [LETTER.x, LETTER.y, LETTER.z]);
-  const shelf = put(5, prop("shelf", 1.1, [0.5, 0]), [LETTER.x, LETTER.y - LETTER_TALL * 0.485, LETTER.z - 0.06]);
-  const figures = imprint.getObjectByProperty("type", "Mesh");
-  await nextFrame();
-
-  put(6, traveller.group, [ASK.traveller, GROUND, ASK.z]);
+  put(3, traveller.group, [ASK.traveller, GROUND, ASK.z]);
   traveller.face(-1);
   traveller.wall(WALL);
-  const source = put(6, prop("tablet", ASK.width));
-  const rest = put(6, prop("stand", STAND * 0.86, [0.5, 1]), [SOURCE[0], GROUND, 0.36]);
+  const source = put(3, prop("tablet", ASK.width));
+  const rest = put(3, prop("stand", STAND * 0.86, [0.5, 1]), [SOURCE[0], GROUND, 0.36]);
 
-  const books = SLOTS.map((spot) => put(7, prop("tablet", TABLET), spot));
-  const kept = SLOTS.map(([x, y, z]) => put(7, prop("tablet", TABLET), [x - 2.87, y, z]));
-  const file = serve(7, FILE.spot, TRAYS.tablets);
   await nextFrame();
 
   return {
     made,
     fill: {
-      update({ time, delta }, phases, shown, pressed) {
+      update({ time }, phases, shown, pressed) {
         kerbs.forEach((kerb) => { kerb.visible = shown(1, kerb.position.x - 0.1); });
         piers.forEach((pier) => { pier.visible = shown(1, pier.position.x - 0.1); });
 
         landings.forEach((steps) => { steps.visible = shown(1, steps.position.x); });
 
-        wheels.forEach((wheel, i) => {
-          const [x] = WHEELS[i];
-          // each one rolls out from behind the seal and stops at its place
-          const seen = shown(2, x);
-          const out = seen ? 1 - (rollOut.get(wheel) ?? 0) : 1;
-          rollOut.set(wheel, seen ? Math.min(1, (rollOut.get(wheel) ?? 0) + delta / 1.1) : 0);
-          const still = delta <= 0 ? 0 : out * out * 0.42;
-          const drive = ease(phases[2], 0.4 + i * 0.05, 0.56 + i * 0.05);
-          speeds[i] = coast(speeds[i], drive * 1.7, delta);
-          spins[i] += speeds[i] * delta;
-          wheel.visible = seen;
-          wheel.position.x = x + still;
-          wheel.rotation.z = spins[i] + (i ? 0 : pushed(phases[2])) - still / (WHEEL.width / 2);
-        });
-
-        const weighing = phases[3];
-        beam.rotation.z = tiltAt();
-        // it is uncovered from the left; the part still to come stays behind the seal
-        beam.visible = shown(3, PIVOT[0] - 0.4);
-        pans.forEach((pan, side) => {
-          const which = side ? 1 : 0;
-          move(pan, hookAt(which));
-          pan.rotation.z = swingAt(which);
-          pan.visible = shown(3, pan.position.x);
-        });
-        move(weight, inPan(0, [0, -(PAN.floor - PAN.ring) * PAN_TALL + 0.02, 0.1]));
-        weight.rotation.z = swingAt(0);
-        weight.visible = pans[0].visible;
-        ingots.forEach((ingot, i) => {
-          const { at, turned } = silver.thing(weighing, i);
-          move(ingot, at);
-          ingot.rotation.set(0, (i === 2 ? 1.35 : 0) * turned, swingAt(1) * turned);
-        });
-        for (const [{ stand, tray, at }, panel, carried] of [[coins, 3, silver], [hod, 4, bricks], [file, 7, tablets]] as const) {
-          stand.visible = tray.visible = shown(panel, at);
-          move(tray, carried.tray(phases[panel]));
-        }
-        ingots.forEach((ingot) => { ingot.visible = coins.tray.visible; });
+        hod.stand.visible = hod.tray.visible = shown(2, hod.at);
+        move(hod.tray, bricks.tray(phases[2]));
 
         wall.forEach((brick, i) => {
-          if (i >= LAID) move(brick, bricks.thing(phases[4], i - LAID).at);
-          brick.visible = i < LAID ? shown(4, BRICKS[i][0]) : hod.tray.visible;
+          if (i >= LAID) move(brick, bricks.thing(phases[2], i - LAID).at);
+          brick.visible = i < LAID ? shown(2, BRICKS[i][0]) : hod.tray.visible;
         });
-        stairs.forEach((stair) => { stair.visible = shown(4, stair.position.x); });
-        if (made[4][0].parent?.visible) people.forEach((person, i) => {
+        stairs.forEach((stair) => { stair.visible = shown(2, stair.position.x); });
+        if (made[2][0].parent?.visible) people.forEach((person, i) => {
           // up with a brick on the shoulder, down with empty hands
           const t = (time * 0.028 + i / people.length) % 1;
           const up = t < 0.5;
@@ -520,24 +324,17 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
           person.face(up ? -turn : turn);
           const walk = strolling(person, walked, 1);
           person.act(up ? { ...walk, near: [0.1 * SMALL, 0.93 * SMALL, 0.02], grip: 1, lean: 0.12 } : walk, { distance: walked, amount: turn, time: time + i });
-          person.group.visible = shown(4, x);
+          person.group.visible = shown(2, x);
           move(loads[i], [x + 0.02, climb(x) + 0.96 * SMALL, 0.41]);
           loads[i].visible = up && person.group.visible;
         });
 
-        blank.visible = imprint.visible = shelf.visible = shown(5, LETTER.x);
-        const { rolled } = rolling(phases[5]);
-        if (figures instanceof THREE.Mesh) {
-          const whole = figures.geometry.index?.count ?? 0;
-          figures.geometry.setDrawRange(0, (whole / 9) * Math.floor(clamp01((rolled * 0.8 - 0.4 + 0.36) / 0.09 / 8 + 0.08) * 9));
-        }
-
-        const asks = phases[6];
+        const asks = phases[3];
         const { at, upright, taken, theirs } = answer(asks);
         move(source, at);
         source.rotation.set(-PRESS * (1 - upright) - taken * 0.25, 0, 0);
-        source.visible = rest.visible = shown(6, SOURCE[0]);
-        const lead = pressed - 6 * PANEL - SEAL_TO_MAN;
+        source.visible = rest.visible = shown(3, SOURCE[0]);
+        const lead = pressed - 3 * PANEL - SEAL_TO_MAN;
         const came = ramp(lead, CAME.first, CAME.last);
         const walked = mix(CAME.from, ASK.traveller, came);
         const walks = ramp(came, 0, 0.03) * (1 - ramp(came, 0.94, 1));
@@ -551,20 +348,7 @@ async function furnish(prop: MakeProp, traveller: Figure, people: readonly Figur
         const asking: Pose = { near, far: mixReach(hanging(traveller, "far"), [0.42, 1.62, -0.05], taken), tool: 0, lean: mix(0.05, leanFor(near[0], near[1], ASK.height), theirs), look: mix(-0.04, 0.14, theirs), grip: theirs };
         traveller.act(mixPose(asking, strolling(traveller, walked, walks), walks), { distance: walked, amount: walks, time });
 
-        books.forEach((book, i) => {
-          if (i < FILLED) {
-            book.visible = shown(7, SLOTS[i][0]);
-            return;
-          }
-          const { at: spot, turned } = tablets.thing(phases[7], i - FILLED);
-          move(book, spot);
-          book.rotation.x = -PRESS * (1 - turned);
-          book.visible = file.tray.visible;
-        });
-        kept.forEach((book) => { book.visible = shown(7, book.position.x); });
       },
     },
   };
 }
-/** How far each wheel has rolled out from behind the seal. */
-const rollOut = new WeakMap<THREE.Object3D, number>();

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { join, plate, rod, rope, turned, turnedAlong, type Flat, type Point } from "./shapes";
+import { join, plate, rod, rope, turned, type Flat, type Point } from "./shapes";
 import type { Maker } from "./vessels";
 
 /** Things made to be held. Each fills its box from top to bottom, along y. */
@@ -145,18 +145,3 @@ export const spear: Maker = (w, h) => {
     { geometry: join(winding(0, y(0.285), r * 1.1, h * 0.025, 4, w * 0.02), winding(0, y(0.6), r * 1.1, h * 0.05, 8, w * 0.018)), stuff: "leather", tint: "#5c2415" },
   ];
 };
-
-/** A brass sighting tube, open at both ends. Lies along x. */
-export const tube: Maker = (w, h) => {
-  const r = h * 0.36;
-  const x = (share: number) => w * (share - 0.5);
-  const body: readonly Flat[] = [[r * 0.86, x(0.03)], [r * 0.86, x(0.004)], [r, x(0)], [r, x(1)], [r * 0.86, x(0.996)], [r * 0.86, x(0.97)]];
-  const collar = (at: number, long: number, tall: number) => turnedAlong([[r * 0.98, x(at - long)], [r * tall, x(at - long * 0.8)], [r * tall, x(at + long * 0.8)], [r * 0.98, x(at + long)]], 18);
-  return [
-    { geometry: turnedAlong(body, 18), stuff: "bronze", tint: "#c79c4c" },
-    { geometry: join(collar(0.022, 0.022, 1.36), collar(0.978, 0.022, 1.36), collar(0.35, 0.012, 1.18), collar(0.66, 0.012, 1.18)), stuff: "gold" },
-    { geometry: turnedAlong([[r * 1.01, x(0.4)], [r * 1.09, x(0.405)], [r * 1.09, x(0.6)], [r * 1.01, x(0.605)]], 18), stuff: "leather", tint: "#55301b" },
-    { geometry: turnedAlong([[0, x(0.028)], [r * 0.87, x(0.03)]], 14), stuff: "glaze", tint: "#05070d" },
-  ];
-};
-

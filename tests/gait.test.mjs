@@ -5,22 +5,37 @@ import ts from "typescript";
 
 const source = await readFile(new URL("../src/lib/gait.ts", import.meta.url), "utf8");
 const { outputText } = ts.transpileModule(source, { compilerOptions: { module: "ESNext", target: "ES2022" } });
-const { STEP, bendTwo, footAt, hipHeight, phase, presence, stride } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
+const { BALL, STEP, armSwing, bendTwo, footAt, hipHeight, phase, presence, stride } = await import(`data:text/javascript,${encodeURIComponent(outputText)}`);
 
 const LIMBS = { thigh: 0.51, shin: 0.42 };
 const near = (a, b, slack = 1e-3) => assert.ok(Math.abs(a - b) < slack, `${a} is not ${b}`);
 const end = (a, b, first, second) => [Math.sin(a) * first + Math.sin(a + b) * second, Math.cos(a) * first + Math.cos(a + b) * second];
 
-test("a planted foot stays on one spot of ground", () => {
+test("a planted foot stays on one spot of ground, also while its heel comes up", () => {
   for (const side of [0, 1]) {
     const start = side === 0 ? 0 : STEP;
-    const spot = start + footAt(start, side).forward;
+    const spot = start + footAt(start, side).forward + BALL;
     for (let d = start; d < start + STEP * 0.99; d += 0.01) {
       const { thigh, shin } = stride(d, side, LIMBS, 1);
       const [forward, down] = end(thigh, shin, LIMBS.thigh, LIMBS.shin);
-      near(d + forward, spot);
-      near(down, hipHeight(d, LIMBS, 1));
+      // the ankle turns about the ball of the foot, and the ball never moves
+      const pitch = Math.max(footAt(d, side).pitch, 0);
+      near(d + forward + Math.cos(pitch) * BALL, spot);
+      near(hipHeight(d, LIMBS, 1) - down, Math.sin(pitch) * BALL);
     }
+  }
+});
+
+test("he lands on the heel and leaves from the toes", () => {
+  assert.ok(footAt(0, 0).pitch < -0.1);
+  near(footAt(STEP * 0.4, 0).pitch, 0);
+  assert.ok(footAt(STEP * 0.98, 0).pitch > 0.4);
+});
+
+test("each arm swings against the leg on its own side", () => {
+  for (let d = 0; d < STEP * 2; d += 0.05) {
+    const { forward } = footAt(d, 0);
+    if (Math.abs(forward) > STEP * 0.15) assert.ok(armSwing(d) * forward < 0, `at ${d}`);
   }
 });
 
@@ -31,6 +46,7 @@ test("he always stops in the same stance, one panel later", () => {
 
 test("feet never jump, walking either way", () => {
   for (const side of [0, 1]) for (let d = -4; d < 4; d += 0.001) near(footAt(d, side).forward, footAt(d + 0.001, side).forward, 0.01);
+  for (const side of [0, 1]) for (let d = -4; d < 4; d += 0.001) for (const part of ["lift", "pitch", "toes"]) near(footAt(d, side)[part], footAt(d + 0.001, side)[part], 0.02);
 });
 
 test("a hand lands on its target", () => {

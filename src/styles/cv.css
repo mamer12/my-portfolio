@@ -68,8 +68,14 @@ body:has(.cv) .nav::before {
 .cv-contact {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2em 1.35em;
   margin-block-start: 0.7em;
+}
+
+/* on paper a mark stands between them: with wide gaps some readers take the lines for columns. Three of them fill a line */
+.cv-contact li:not(:nth-child(3n))::after {
+  content: "|";
+  content: "|" / "";
+  margin-inline: 0.5em;
 }
 
 .cv a {
@@ -174,14 +180,11 @@ body:has(.cv) .nav::before {
   }
 
   .cv-contact {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    justify-content: start;
-    gap: 0 1.4em;
+    display: block;
   }
 
-  .cv-contact li:nth-child(-n + 3) {
-    grid-column: 1 / -1;
+  .cv-contact li:not(:nth-child(3n))::after {
+    content: none;
   }
 
   .cv-contact a,

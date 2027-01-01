@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { clamp01 } from "@/lib/frame";
-import { STEP } from "@/lib/gait";
+import { armSwing } from "@/lib/gait";
 import { makeHuman } from "./human";
 import { mix, type Kit } from "./kit";
 
@@ -112,8 +112,8 @@ export const hanging = ({ height }: Pick<Figure, "height">, side: Side, swing = 
 
 /** Arms hang and swing against the legs. */
 export function strolling({ height }: Pick<Figure, "height">, distance: number, amount: number): Pose {
-  const swing = Math.sin((distance / ((STEP * height) / MODEL)) * Math.PI) * 0.09 * amount;
-  return { near: hanging({ height }, "near", swing), far: hanging({ height }, "far", -swing), tool: 0, lean: 0.03 * amount, look: 0 };
+  const swing = armSwing((distance * MODEL) / height) * 0.1 * amount;
+  return { near: hanging({ height }, "near", swing), far: hanging({ height }, "far", -swing), tool: 0, lean: 0.05 * amount, look: 0 };
 }
 
 /** How far down on his knees someone must go before his hands reach a height. */

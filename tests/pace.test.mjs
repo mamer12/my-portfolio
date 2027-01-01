@@ -37,10 +37,14 @@ test("the doors stay shut until they were seen and the name was read, and no lon
   assert.equal(shutFor(4000, 900, 500, 1300), 0);
 });
 test("a crossing that began without its scene stays plain until it is over", () => {
-  assert.equal(isLate(false, 0.1, false), true);
-  assert.equal(isLate(true, 0.6, true), true);
-  assert.equal(isLate(true, 0, true), false);
-  assert.equal(isLate(false, 0.3, true), false);
+  assert.equal(isLate(false, 0.4, false, false), true);
+  assert.equal(isLate(true, 0.6, true, false), true);
+  assert.equal(isLate(true, 1, true, false), false);
+  assert.equal(isLate(false, 0.4, true, false), false);
+});
+test("a scene that comes before the seal is in the picture is still in time", () => {
+  assert.equal(isLate(true, 0.05, true, true), false);
+  assert.equal(isLate(true, 0.05, false, true), true);
 });
 test("a few turns of the wheel are not a journey, steady scrolling is", () => {
   const scroll = (seconds, speed, from = 0) => Array.from({ length: seconds * 60 }).reduce((pace) => paceOf(pace, speed / 60, 1 / 60), from);

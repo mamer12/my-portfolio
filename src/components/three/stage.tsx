@@ -11,13 +11,9 @@ import { Tour } from "./tour";
 /** Without the doors, the headline finishes before any 3D code is requested. */
 const AFTER_TEXT = 900;
 /** Long enough to read the name on the doors. */
-const SHUT = 1300;
+const SHUT = 1100;
 /** However late the 3D arrives, the real doors are seen shut for this long. */
-const SEEN = 500;
-/** The doors open, then the first screen has a moment to itself. */
-const SETTLE = 3200;
-/** A page that has moved this far, in pixels, is in somebody's hands. */
-const MOVED = 4;
+const SEEN = 250;
 const MUTED = "sound-off";
 
 /** Tried once, before the first paint: see START in layout/document. */
@@ -133,18 +129,8 @@ export function Stage() {
       const now = performance.now();
       later(openGate, shutFor(now, theatre.current?.doorsSeen ?? now, SEEN, SHUT));
     };
-    const begin = () => {
-      theatre.current?.open();
-      if (root.dataset.hand) return;
-      const from = window.scrollY;
-      const play = () => {
-        // someone who has scrolled or followed a link by now goes their own way
-        if (cancelled || root.dataset.hand || Math.abs(window.scrollY - from) > MOVED) return;
-        if (root.dataset.stage === "ready") tour.current?.start();
-        else later(play, 500);
-      };
-      later(play, SETTLE);
-    };
+    /** The page then waits: the tour plays only for those who ask for it. */
+    const begin = () => theatre.current?.open();
     const start = async () => {
       if (cancelled) return;
       if (reduced.matches || !hasWebGL()) return giveUp();

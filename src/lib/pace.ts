@@ -19,7 +19,7 @@ const SMOOTH = 50;
 /** How long to leave the visitor alone after a piece of work, in milliseconds. While the page moves, work waits for a pause if it can. */
 export function restAfter({ still, until, cost }: Moment): number {
   if (until <= 0) return 0;
-  const rest = still > RESTING ? 20 : until < SOON ? 30 : 700;
+  const rest = still > RESTING ? 10 : until < SOON ? 30 : 700;
   // work that was felt is followed by a longer rest, so two of them never run together
   return cost > SMOOTH ? rest + Math.min(cost, 300) : rest;
 }
@@ -54,7 +54,8 @@ export function shutFor(now: number, seenAt: number, seen: number, shut: number)
 }
 
 /**
- * Whether the seal may roll between two scenes. If one of them was missing when the crossing began, it stays a plain
- * change until the crossing is over, so the seal never appears in the middle of the screen.
+ * Whether the seal must not roll between two scenes. If one of them was missing when it should have come into the picture,
+ * the crossing stays a plain change until it is over, so the seal never appears in the middle of the screen.
+ * `unseen`: the seal has not come in yet.
  */
-export const isLate = (before: boolean, change: number, bothReady: boolean): boolean => change > 0 && change < 1 && (before || !bothReady);
+export const isLate = (before: boolean, change: number, bothReady: boolean, unseen: boolean): boolean => change > 0 && change < 1 && ((before && !unseen) || !bothReady);

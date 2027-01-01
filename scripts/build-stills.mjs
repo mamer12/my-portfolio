@@ -22,7 +22,6 @@ const browser = await chromium.launch({ channel: process.env.CV_BROWSER ?? "chro
 async function open(viewport, css) {
   const page = await browser.newPage({ viewport });
   // a wheel turn opens the doors at once and stops the tour
-  await page.addInitScript(() => { window.addEventListener("DOMContentLoaded", () => { document.documentElement.dataset.hand = "1"; }); });
   await page.goto(url, { waitUntil: "load" });
   await page.addStyleTag({ content: css });
   return page;

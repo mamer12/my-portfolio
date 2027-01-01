@@ -53,7 +53,9 @@ export async function makeRoller(kit: Kit): Promise<Roller> {
       cylinder.position.set(x, height / 2, 0);
       cylinder.scale.set(radius, tall, radius);
       shadow.position.set(x + radius * 0.5, height / 2, -radius - 1);
-      shadow.scale.set(radius * 5, tall, 1);
+      // its shadow comes and goes with it, never ahead of it
+      const inside = Math.min(Math.max(Math.min(x + radius, width + radius - x) / radius + 0.4, 0), 1);
+      shadow.scale.set(radius * (1 + 4 * inside), tall, 1);
       u.uSpin.value = x / radius;
       u.uRadius.value = radius;
       u.uTall.value = tall;
