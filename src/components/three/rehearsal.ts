@@ -5,8 +5,8 @@ import { likeTheRest } from "./matter";
 
 
 /** How much is drawn for the first time in one step: things, materials new to the graphics card, and bytes of shapes. */
-const MOST = 14;
-const NOVEL = 2;
+const MOST = 20;
+const NOVEL = 8;
 const HEAVY = 1_500_000;
 /** Pixels of pictures sent in one step. */
 const PIXELS = 1_100_000;

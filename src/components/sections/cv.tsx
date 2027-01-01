@@ -11,17 +11,14 @@ const MONTHS: Readonly<Record<Lang, string>> = { en: "en-US", ar: "ar-IQ-u-nu-la
 const Words = ({ text }: { readonly text: string }) => <Bidi text={unmarked(text)} />;
 
 function Contact({ lang }: { readonly lang: Lang }) {
-  const links = [
-    ["LinkedIn", site.socials.linkedin],
-    ["GitHub", site.socials.github],
-    [cvCopyFor(lang).labels.portfolio, site.url],
-  ];
+  // written out in full: hiring systems often drop the link behind a word
+  const links = [site.socials.linkedin, site.socials.github, site.url];
   return (
     <ul className="cv-contact">
       <li>{copyFor(lang).person.location}</li>
       <li><a href={`mailto:${site.email}`} dir="ltr">{site.email}</a></li>
       <li><a href={`tel:${site.phoneHref}`} dir="ltr">{site.phone}</a></li>
-      {links.map(([label, href]) => <li key={label}><a href={href}>{label}</a></li>)}
+      {links.map((href) => <li key={href}><a href={href} dir="ltr">{href}</a></li>)}
     </ul>
   );
 }
@@ -50,7 +47,7 @@ function Job({ id, lang, plan }: { readonly id: RoleId; readonly lang: Lang; rea
       </div>
       <p className="cv-soft">{terms[id]}</p>
       <ul className="cv-points">
-        {pointsOf(id, plan).map((point) => <Point key={point} text={points[point] ?? highlights[names.indexOf(point)]} strong={strong} />)}
+        {pointsOf(id, plan).map((point) => <Point key={point} text={plan.points?.[point] ?? points[point] ?? highlights[names.indexOf(point)]} strong={strong} />)}
       </ul>
     </article>
   );
@@ -85,6 +82,7 @@ export function Paper({ lang, plan = GENERAL_PLAN }: { readonly lang: Lang; read
         <h1>{person.name}</h1>
         <p className="cv-headline"><Words text={plan.headline ?? person.role} /></p>
         <Contact lang={lang} />
+        {plan.note ? <p className="cv-soft"><Words text={plan.note} /></p> : null}
       </header>
 
       <section>
@@ -114,6 +112,11 @@ export function Paper({ lang, plan = GENERAL_PLAN }: { readonly lang: Lang; read
       </section>
 
       <section>
+        <h2>{labels.languages}</h2>
+        <p><Words text={education.languages} /></p>
+      </section>
+
+      <section>
         <h2>{labels.education}</h2>
         <div className="cv-row">
           <h3>{education.degree}{comma}{education.school}</h3>
@@ -121,15 +124,12 @@ export function Paper({ lang, plan = GENERAL_PLAN }: { readonly lang: Lang; read
         </div>
       </section>
 
-      <section>
-        <h2>{labels.languages}</h2>
-        <p><Words text={education.languages} /></p>
-      </section>
-
-      <section>
-        <h2>{labels.academy}</h2>
-        <ul>{[...academy.badges, ...academy.courses].map((learning) => <Course key={learning.name} lang={lang} {...learning} />)}</ul>
-      </section>
+      {plan.courses === false ? null : (
+        <section>
+          <h2>{labels.academy}</h2>
+          <ul>{[...academy.badges, ...academy.courses].map((learning) => <Course key={learning.name} lang={lang} {...learning} />)}</ul>
+        </section>
+      )}
     </div>
   );
 }

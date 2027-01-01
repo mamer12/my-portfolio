@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { block, bend, join, plate, ring, rod, rope, seeded, strokes, turned, type Flat, type Point } from "./shapes";
+import { block, bend, join, plate, rod, rope, seeded, strokes, turned, type Flat, type Point } from "./shapes";
 import { lump, swellAt, written } from "./clay";
 import type { Part } from "../matter";
 import type { Maker } from "./vessels";
@@ -20,10 +20,6 @@ export const tablet: Maker = (w, h, copy) => [{
 
 /** A letter inside its own clay envelope: the address above, a seal rolled across, two witnesses below. */
 export const envelope: Maker = (w, h, copy) => letter(w, h, copy, 0.27);
-/** The envelope before anyone has signed it. */
-export const blank: Maker = (w, h) => letter(w, h, 0, 0.4).slice(0, 1);
-/** What a seal leaves on it, figure by figure from left to right, so it can appear as the seal rolls. */
-export const imprint: Maker = (w, h) => letter(w, h, 0, 0.4, true).slice(1);
 
 function letter(w: number, h: number, copy: number, share: number, apart = false): readonly Part[] {
   const strip = h * share;
@@ -95,9 +91,6 @@ export function script(w: number, h: number, rows: number, seed: number): THREE.
   return strokes(lines, row * 0.045);
 }
 
-const frame = (w: number, h: number, thick: number, high: number) =>
-  plate([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], high, high * 0.25, [[[-w / 2 + thick, -h / 2 + thick], [-w / 2 + thick, h / 2 - thick], [w / 2 - thick, h / 2 - thick], [w / 2 - thick, -h / 2 + thick]]]);
-
 /** A page of a manuscript: ruled in gold, a little swollen, one corner lifting. */
 export const sheet: Maker = (w, h, copy) => {
   const [columns, rows] = [8, 9];
@@ -126,27 +119,6 @@ function ruled(w: number, h: number, thick: number): readonly THREE.BufferGeomet
   return [flat(0, h / 2, w + thick, thick), flat(0, -h / 2, w + thick, thick), flat(w / 2, 0, thick, h), flat(-w / 2, 0, thick, h)];
 }
 
-/** A binding of tooled leather: a pointed medallion in the middle, a quarter of one in each corner. */
-export const cover: Maker = (w, h) => {
-  const thick = w * 0.05;
-  const face = thick / 2;
-  const almond = (rx: number, ry: number): readonly Flat[] => Array.from({ length: 48 }, (_, i): Flat => {
-    const angle = (i / 48) * Math.PI * 2;
-    const point = 1 + 0.16 * Math.abs(Math.sin(angle)) ** 14;
-    const scallop = 1 + 0.035 * Math.abs(Math.sin(angle * 8));
-    return [Math.cos(angle) * rx * scallop, Math.sin(angle) * ry * point * scallop];
-  });
-  const corner = ([sx, sy]: Flat) => plate(([[0, 0], [0.2, 0], [0.175, 0.035], [0.12, 0.05], [0.1, 0.09], [0.05, 0.11], [0.035, 0.165], [0, 0.19]] as const).map(([x, y]): Flat => [sx * (w * 0.4 - x * w), sy * (h * 0.415 - y * w)]), thick * 0.16, thick * 0.04);
-  const dots = ring(w * 0.075, w * 0.075, 8).map(([x, y]) => new THREE.SphereGeometry(w * 0.013, 6, 4).translate(x, y, face + thick * 0.1));
-  return [
-    { geometry: block(w * 0.98, h * 0.985, thick, { edge: thick * 0.4, rough: thick * 0.04, cuts: [3, 3, 1] }), stuff: "leather", tint: "#5a2216" },
-    { geometry: join(frame(w * 0.88, h * 0.9, w * 0.012, thick * 0.16), frame(w * 0.835, h * 0.865, w * 0.005, thick * 0.12)).translate(0, 0, face), stuff: "gold" },
-    { geometry: join(plate(almond(w * 0.2, h * 0.21), thick * 0.12, thick * 0.03, [almond(w * 0.182, h * 0.192)]), ...([[1, 1], [1, -1], [-1, 1], [-1, -1]] as const).map(corner)).translate(0, 0, face), stuff: "gold" },
-    { geometry: join(plate(almond(w * 0.15, h * 0.155), thick * 0.1, thick * 0.03)).translate(0, 0, face), stuff: "leather", tint: "#7a3420" },
-    { geometry: join(plate(ring(w * 0.045, w * 0.045, 16), thick * 0.14, thick * 0.03).translate(0, 0, face + thick * 0.05), ...dots), stuff: "gold" },
-  ];
-};
-
 /** A reader's mark: one stroke down, one up, in green ink that sits on the page. */
 export const mark: Maker = (w, h) => {
   const at = (x: number, y: number): Flat => [w * (x - 0.5), h * (0.5 - y)];
@@ -167,30 +139,5 @@ export const scroll: Maker = (w, h, copy) => {
     { geometry: lay(script(w * 0.64, h * 0.66, 8, copy * 3 + 9), w * 0.006), stuff: "paper", tint: INK },
     { geometry: join(wound(top), wound(foot)), stuff: "paper", tint: "#d3bd8d" },
     { geometry: join(stick(top), stick(foot)), stuff: "wood", tint: "#6b3f20" },
-  ];
-};
-
-/** A cylinder seal: lapis between two gold caps, its picture cut round the side. */
-export const handseal: Maker = (w, h) => {
-  const y = (share: number) => h * (0.5 - share);
-  const r = w * 0.38;
-  const cap = (way: number) => turned(([[0, 0.5], [0.28, 0.5], [0.34, 0.488], [0.4, 0.475], [1.12, 0.462], [1.2, 0.44], [1.2, 0.41], [1.1, 0.392], [1, 0.385]] as const).map(([x, at]): Flat => [x * r, at * h]), 20).scale(1, way, 1);
-  const random = seeded(4);
-  // three columns of wedges beside a standing king
-  const signs = Array.from({ length: 24 }, (_, i) => {
-    const [column, row] = [i % 4, Math.floor(i / 4)];
-    const size = h * 0.085;
-    return plate(([[-0.32, 0.5], [0.32, 0.5], [0.07, 0.1], [0, -0.5], [-0.07, 0.1]] as const).map(([x, up]): Flat => [x * size, up * size]), w * 0.02, w * 0.004)
-      .rotateZ(random() < 0.45 ? Math.PI / 2 : 0).translate(0, h * (0.27 - row * 0.108), r * 0.995).rotateY(0.12 + column * 0.29);
-  });
-  const king = join(
-    new THREE.SphereGeometry(w * 0.06, 8, 5).translate(0, h * 0.21, 0),
-    rod([0, -h * 0.29, 0], [0, h * 0.14, 0], w * 0.1, w * 0.055, 6),
-    rod([0, h * 0.1, 0], [w * 0.13, h * 0.17, 0], w * 0.022, w * 0.018, 5),
-  ).scale(1, 1, 0.4).translate(0, 0, r * 0.985).rotateY(-0.5);
-  return [
-    { geometry: turned([[r, y(0.88)], [r * 1.01, y(0.5)], [r, y(0.12)]], 24), stuff: "glaze", tint: "#16337f" },
-    { geometry: join(cap(1), cap(-1)), stuff: "gold" },
-    { geometry: join(...signs, king), stuff: "gold" },
   ];
 };

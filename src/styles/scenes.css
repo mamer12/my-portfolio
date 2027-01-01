@@ -174,16 +174,20 @@ html:not(.motion) .scene-first .beat:not(:first-child) h2 {
 /* ---------- with 3D: pinned, one passage at a time ---------- */
 
 .motion .scene {
-  height: calc((var(--beats) - 1) * 130svh + 100svh);
+  height: calc((var(--beats) - 1) * 65svh + 100svh);
   padding: 0;
 }
 
 /* one passage, but eight words to act out */
-.motion .scene-poem { height: 750svh; }
+.motion .scene-poem { height: 400svh; }
+
+/* few passages, but the first has a long act: five scholars to call, a wall to lay */
+.motion #ai,
+.motion #skills { height: calc(var(--beats) * 100svh); }
 
 /* room for the seal to roll slowly from one scene to the next */
 .motion .scene + .scene {
-  margin-block-start: 90svh;
+  margin-block-start: 40svh;
 }
 
 .motion .scene-still {

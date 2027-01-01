@@ -3,7 +3,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { shellOf, wayOut, type Point, type Shell } from "@/lib/body";
-import { STEP, hipHeight, stride, type Limbs } from "@/lib/gait";
+import { armSwing, hipHeight, stride, type Limbs } from "@/lib/gait";
 import { along, type Detail, type Figure, type Hold, type Pose, type Reach, type Saddle, type Side, type Step } from "./figure";
 import { mix, type Kit } from "./kit";
 
@@ -490,8 +490,14 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
     act(wanted: Pose, { distance: covered, amount, time }: Step) {
       const distance = covered / size;
       const breath = Math.sin(time * 1.4);
-      const beat = Math.sin((distance / STEP) * Math.PI);
-      const tilt = wanted.lean + breath * 0.004;
+      const beat = -armSwing(distance);
+      const still = wanted.saddle ? 0 : 1 - amount;
+      // nobody stands like a post: he shifts his weight now and then, and his head drifts
+      const shift = (Math.sin(time * 0.47 + height * 9) + Math.sin(time * 0.29 + height * 5)) * 0.5 * still;
+      const drift = Math.sin(time * 0.37 + height * 3) * Math.sin(time * 0.23) * still;
+      // pushing, he throws himself into every step
+      const effort = (wanted.palms ?? 0) * amount * (1 - beat * beat) * 0.05;
+      const tilt = wanted.lean + breath * 0.008 + effort;
       const sit = wanted.sit ?? 0;
       const palms = wanted.palms ?? 0;
       const hip = joint("thigh_l").at.y;
@@ -505,11 +511,11 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
       if (wall !== null) gap.value = Math.max(0, group.position.z - wall) / BEHIND_HIM;
 
       pose("Root", new THREE.Quaternion());
-      pose("pelvis", saddle ? lean(saddle.tilt, 0) : lean(tilt * 0.35, 0.12 - beat * 0.08 * amount));
-      ([["spine_01", 0.4], ["spine_02", 0.75], ["spine_03", 1]] as const).forEach(([bone, share]) => pose(bone, lean(tilt * share, (twist + beat * 0.1 * amount) * share)));
-      const look = wanted.look + tilt * 0.4 + breath * 0.008;
+      pose("pelvis", saddle ? lean(saddle.tilt, 0) : lean(tilt * 0.35, 0.12 - beat * 0.1 * amount + shift * 0.035));
+      ([["spine_01", 0.4], ["spine_02", 0.75], ["spine_03", 1]] as const).forEach(([bone, share]) => pose(bone, lean(tilt * share, (twist + beat * 0.12 * amount - shift * 0.03) * share)));
+      const look = wanted.look + tilt * 0.4 + breath * 0.008 + shift * 0.02;
       pose("neck_01", lean(mixed(tilt, look), saddle ? saddle.gaze * 0.38 : TWIST * 0.95));
-      pose("head", lean(look, saddle ? saddle.gaze : TWIST * 0.9 - beat * 0.03 * amount));
+      pose("head", lean(look, saddle ? saddle.gaze : TWIST * 0.9 - beat * 0.02 * amount + drift * 0.09));
       if (saddle && has("cloak_1")) {
         // it hangs from the shoulders but lies on the horse
         pose("cloak_1", lean(saddle.cloak, twist * 0.5 + saddle.open));
@@ -523,7 +529,8 @@ export async function makeHuman(kit: Kit, name: string, height: number, wallGap:
         pose(`calf_${side}`, new THREE.Quaternion().setFromAxisAngle(Z, b).multiply(shin));
         const foot = new THREE.Quaternion().setFromAxisAngle(Z, mix(drive * 0.5 - angles.thigh - angles.shin - angles.foot, 0.9, sit)).multiply(toes);
         pose(`foot_${side}`, foot);
-        pose(`ball_${side}`, foot);
+        // the toes stay on the ground while the heel comes up
+        pose(`ball_${side}`, new THREE.Quaternion().setFromAxisAngle(Z, -angles.toes * (1 - sit)).multiply(foot));
       });
       if (wanted.hands) {
         for (const side of ["near", "far"] as const) {

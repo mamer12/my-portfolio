@@ -178,7 +178,8 @@ def saddle_up(man, tunic, near):
     before = set(bpy.data.objects)
     beneath = riding.dressed_seat(man.body, man.skin, man.rig, man.waist)
     for half in under[2:]:
-        riding.pressed(half, beneath, man.waist)
+        # flat enough to stay whole when the horse rears and his hips tilt
+        riding.pressed(half, beneath, man.waist, rounds=44)
     for thing in (*under[:2], *(set(bpy.data.objects) - before)):
         bpy.data.objects.remove(thing)
     weights = riding.cloak_weights(near, man.bones["neck_01"])
@@ -187,7 +188,7 @@ def saddle_up(man, tunic, near):
     for side in "lr":
         half = got[f"panel_{side}"]
         weights = riding.skirt_weights(lap, man.waist, side)
-        held = riding.smoothed(half, [weights(v.co) for v in half.data.vertices])
+        held = riding.smoothed(half, [weights(v.co) for v in half.data.vertices], rounds=30)
         for v, own in zip(half.data.vertices, held):
             v.co = riding.blended(own, moves).inverted() @ v.co
         follow(wear(half, coat), held, man.rig)

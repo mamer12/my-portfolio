@@ -25,13 +25,9 @@ const JOBS = [
   { id: "band", kind: "band", size: [384, 144, 768, 288], glaze: [768, 288], soft: [1.6, 6, 12] },
   panel("gate", ["𒁹", "𒌋", "𒁹"]),
   panel("rivers", ["𒈫", "𒌋", "𒈫", "𒌋"]),
-  panel("wheels", ["𒑄", "𒁹", "𒑄"]),
-  panel("balance", ["𒁹", "𒌋", "𒁹", "𒌋"]),
   panel("ziggurat", ["𒐏𒐋", "𒌋𒑂", "𒐏𒐋", "𒐏"]),
-  panel("eye", ["𒁹", "𒁹", "𒁹"]),
   panel("star", ["𒑄", "𒐐", "𒑄"]),
-  panel("palm", ["𒌋", "𒁹", "𒌋"]),
-  tablet("users", ["𒌋𒑄", "𒌍𒁹", "𒐋", "𒐏"], 3), // 4,000,000 = 18, 31, 6, 40
+  tablet("users", ["𒐏𒐋", "𒌋𒑂", "𒐏𒐋", "𒐏"], 3), // 10,000,000 = 46, 17, 46, 40
   tablet("messages", ["𒈫", "𒐏𒐋", "𒐏"], 7), // 10,000 = 2, 46, 40
   tablet("latency", ["𒐐"], 11), // 50
   tablet("releases", ["𒌋"], 5), // 10

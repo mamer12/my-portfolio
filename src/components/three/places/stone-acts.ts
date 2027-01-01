@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { ramp } from "@/lib/frame";
-import { phase, presence } from "@/lib/gait";
+import { phase } from "@/lib/gait";
 import { loadProps } from "../cutout";
 import { hanging, makeFigure, mixPose, mixReach, strolling, type Pose, type Reach } from "../figure";
 import { mix, nextFrame, type Kit, type View } from "../kit";
@@ -9,7 +9,7 @@ import { posture, reachTo, relay, type Spot, type Worker } from "../props/carry"
 import { boxOf } from "../props/index";
 import { FLOOR } from "../room";
 
-/** Hammurabi's Babylon: a house begun, a harvest sealed, a craft handed on. */
+/** Hammurabi's Babylon: a house begun, a craft handed on. */
 export interface StoneActs {
   readonly group: THREE.Group;
   readonly poses: readonly Action[];
@@ -23,7 +23,7 @@ const LEFT_CLEAR = 0.9;
 // ---- the corner of a house: two bricks to a course, each course laid across the one below
 const SLAB = 0.44;
 const COURSE = boxOf("slab", SLAB)[1];
-const CORNER = { x: LEFT_CLEAR + SLAB / 2 + 0.02, z: 0.6 } as const;
+const CORNER = { x: LEFT_CLEAR + SLAB / 2 + 0.02, z: 0.68 } as const;
 const COURSES = 6;
 const TO_LAY = 3;
 interface Slab {
@@ -38,28 +38,17 @@ const SLABS: readonly Slab[] = Array.from({ length: COURSES * 2 + 1 }, (_, i) =>
   return { at: [CORNER.x + (across ? off : 0), FLOOR + (row + 0.5) * COURSE, CORNER.z - (across ? 0 : off)], across };
 });
 const LAID = SLABS.length - TO_LAY;
-/** Bricks and lids wait on a low bench: his hands do not come down to the ground. */
+/** The bricks wait on a low bench: his hands do not come down to the ground. */
 const BENCH = { x: 1.68, z: 0.79, wide: 0.56 } as const;
 const BENCH_TOP = FLOOR + boxOf("bench", BENCH.wide)[1];
 /** The bricks still to be laid. */
 const HEAP = (i: number): Spot => [BENCH.x - 0.02 + (i % 2) * 0.02, BENCH_TOP + (TO_LAY - 1 - i + 0.5) * COURSE, 0.79];
 
-// ---- jars, sealed one after another
-const JAR = 0.42;
-const JAR_TALL = boxOf("jar", JAR)[1];
-/** The last was sealed before he came. */
-const JARS: readonly Spot[] = [[1.14, FLOOR, 0.44], [1.36, FLOOR, 0.8], [2.72, FLOOR, 0.72]];
-const TO_SEAL = 2;
-const LID = 0.25;
-const MOUTH = JAR_TALL * 0.97 - 0.03;
-const seatOf = (i: number): Spot => [JARS[i][0], FLOOR + MOUTH, JARS[i][2]];
-const LIDS = (i: number): Spot => [BENCH.x + 0.04, BENCH_TOP + 0.012 + (TO_SEAL - 1 - i) * boxOf("lid", LID)[1] * 0.62, 0.8];
-/** From the rim of a lid to the knob he holds it by. */
-const KNOB = boxOf("lid", LID)[1] * 0.74;
-
 // ---- the apprentice
 const YOUTH = 2.55;
-const PLACE = { x: 1.34, z: 0.3 } as const;
+/** He stands behind the new wall, and comes to it behind his master's back. */
+const PLACE = { x: 1.34, z: 0.1 } as const;
+const BEHIND = -0.78;
 /** Where the edge of the chisel meets the face of the stone. */
 const CUT: Spot = [0.7, -0.02, 0.09];
 /** Turns of the chisel in his fist: leaning back toward him, and its edge into the stone. */
@@ -76,12 +65,9 @@ export async function makeStoneActs(kit: Kit): Promise<StoneActs> {
   await nextFrame();
   const slabs = SLABS.map(() => add(prop("slab", SLAB)));
   await nextFrame();
-  const jars = JARS.map(() => add(prop("jar", JAR, [0.5, 1])));
-  await nextFrame();
-  const lids = JARS.map(() => add(prop("lid", LID, [0.5, 0.86])));
   add(apprentice.group);
   await nextFrame();
-  const bench = add(prop("bench", BENCH.wide, [0.5, 1]));
+  add(prop("bench", BENCH.wide, [0.5, 1])).position.set(BENCH.x, FLOOR, BENCH.z);
 
   // the chisel leans in his far fist; its lower end points along `edge`
   const chisel = new THREE.Group();
@@ -95,7 +81,6 @@ export async function makeStoneActs(kit: Kit): Promise<StoneActs> {
   const MALLET_HEAD = boxOf("mallet", MALLET)[1] * (0.78 - 0.2);
 
   const laying = relay(TO_LAY, HEAP, (i) => SLABS[LAID + i].at, 0.16);
-  const sealing = relay(TO_SEAL, LIDS, seatOf, 0.16);
   const youth: Worker = { at: [PLACE.x, FLOOR, PLACE.z], height: YOUTH };
   // the edge touches the stone, so the fist is where the chisel says
   const fist: Spot = [CUT[0] - edge.x, CUT[1] - edge.y, CUT[2] - edge.z];
@@ -108,12 +93,6 @@ export async function makeStoneActs(kit: Kit): Promise<StoneActs> {
       const near = reachTo(carver, [x + 0.12, y + 0.02, z + SLAB * 0.2], "near");
       const far = reachTo(carver, [x + 0.02, y + 0.03, z - SLAB * 0.2], "far");
       return { near, far, tool: 0, grip: laying.now(p).grip * 0.7, ...posture(near[0], near[1], carver.height) };
-    },
-    (p) => {
-      const [x, y, z] = sealing.hand(p);
-      const { settled, grip } = sealing.now(p);
-      const near = reachTo(carver, [x + 0.02, y + KNOB - Math.sin(settled * Math.PI) * 0.012, z + 0.02], "near");
-      return { near, far: [0.36, near[1] + 0.12, 0.1], tool: 0, grip, ...posture(near[0], near[1], carver.height) };
     },
     // a hand on the boy's shoulder, the other showing him the line
     (p, time) => {
@@ -129,40 +108,21 @@ export async function makeStoneActs(kit: Kit): Promise<StoneActs> {
     group,
     poses,
     update(view, position) {
-      const house = presence(position, 0);
       const built = phase(position, 0);
       slabs.forEach((slab, i) => {
         const { at, across } = SLABS[i];
         const mine = i - LAID;
         const [x, y, z] = mine < 0 ? at : laying.at(built, mine);
         const turned = mine < 0 || laying.stage(built, mine) === "placed" ? 1 : laying.stage(built, mine) === "held" ? ramp(laying.now(built).out, 0.2, 0.8) : 0;
-        slab.visible = house > 0.01;
-        slab.position.set(x, y - (1 - house) * 1.8, z);
+        slab.position.set(x, y, z);
         slab.rotation.y = across ? (turned * Math.PI) / 2 : 0;
       });
 
-      const store = presence(position, 1);
-      const sealed = phase(position, 1);
-      const sunk = (1 - store) * 1.8;
-      const used = Math.max(house, store);
-      bench.visible = used > 0.01;
-      bench.position.set(BENCH.x, FLOOR - (1 - used) * 1.8, BENCH.z);
-      jars.forEach((jar, i) => {
-        jar.visible = lids[i].visible = store > 0.01;
-        jar.position.set(JARS[i][0], FLOOR - sunk, JARS[i][2]);
-        const [x, y, z] = i < TO_SEAL ? sealing.at(sealed, i) : seatOf(i);
-        // it goes home with a last push
-        const press = i < TO_SEAL && sealing.stage(sealed, i) === "held" ? (1 - sealing.now(sealed).settled) * 0.012 * ramp(sealing.now(sealed).out, 0.9, 1) : 0;
-        lids[i].position.set(x, y + press - sunk, z);
-        lids[i].rotation.y = i * 1.3;
-      });
-
-      // he comes from behind his master and stops at the edge of the stone
-      const coming = ramp(position, 1.4, 1.8);
-      apprentice.group.visible = coming > 0 && position > 1.4;
+      const coming = ramp(position, 0.4, 0.8);
+      apprentice.group.visible = coming > 0 && position > 0.4;
       if (!apprentice.group.visible) return;
       const x = mix(4.4, PLACE.x, coming);
-      apprentice.group.position.set(x, FLOOR, mix(1.1, PLACE.z, ramp(x, 1.75, PLACE.x)));
+      apprentice.group.position.set(x, FLOOR, mix(PLACE.z, BEHIND, ramp(x, PLACE.x, 2.3)));
       const walk = ramp(coming, 0, 0.03) * (1 - ramp(coming, 0.9, 1));
       // small steady taps: the mallet swings back slowly and comes down fast
       const beat = (view.time * 0.8) % 1;

@@ -2,44 +2,38 @@ import * as THREE from "three";
 import { build } from "../matter";
 import type { Kit } from "../kit";
 import layout from "../props.json";
-import { dune, moon, star } from "./sky";
-import { basket, bench, duck, hank } from "./store";
-import { chisel, compass, mallet, paddle, pen, spear, stylus, sword, tube } from "./tools";
-import { boat, jar, lid, quffa, skiff, type Maker } from "./vessels";
-import { beam, board, brick, desk, ingot, kerb, pan, pier, rack, shelf, silver, slab, sluice, stand, steps, tray, wheel } from "./works";
-import { blank, cover, envelope, handseal, imprint, mark, scroll, sheet, tablet } from "./writing";
+import { dune, moon } from "./sky";
+import { basket, bench, hank } from "./store";
+import { chisel, compass, mallet, paddle, pen, spear, stylus, sword } from "./tools";
+import { quffa, skiff, type Maker } from "./vessels";
+import { board, brick, kerb, pier, rack, slab, sluice, stand, steps, tray } from "./works";
+import { envelope, mark, scroll, sheet, tablet } from "./writing";
 
 /** Every object in the journey, really built: thrown, carved, planked or cast. Sizes come from props.json. */
 const BOXES = {
   ...layout.boxes,
   tray: [0, 0, 300, 40],
-  ingot: [0, 0, 130, 56],
-  duck: [0, 0, 130, 92],
   basket: [0, 0, 100, 84],
   bench: [0, 0, 100, 92],
   hank: [0, 0, 100, 190],
-  blank: [0, 0, 150, 110],
-  imprint: [0, 0, 150, 110],
   stand: [0, 0, 200, 560],
-  shelf: [0, 0, 300, 24],
   steps: [0, 0, 100, 110],
   kerb: [0, 0, 100, 13],
   pier: [0, 0, 30, 60],
   rack: [0, 0, 200, 355],
   skiff: [0, 0, 100, 42],
-  desk: [0, 0, 100, 300],
 } as const satisfies Record<string, readonly number[]>;
-export type PropName = keyof typeof BOXES;
+const MAKERS = {
+  paddle, spear, sword, pen, sluice, sheet, scroll, board, quffa, stylus, chisel, compass, mallet, tablet, moon, dune, envelope, slab, brick, mark, tray, stand, steps, kerb, pier, rack, skiff, basket, bench, hank,
+} as const satisfies Partial<Record<keyof typeof BOXES, Maker>>;
+export type PropName = keyof typeof MAKERS;
 /** Makes an object `width` wide. The pivot is a share of its box, from the top left. */
 export type MakeProp = (name: PropName, width: number, pivot?: readonly [number, number]) => THREE.Group;
 
-const MAKERS: Readonly<Record<PropName, Maker>> = {
-  paddle, spear, sword, pen, boat, sluice, pan, sheet, cover, scroll, jar, board, star, wheel, quffa, stylus, chisel, compass, mallet, tablet, moon, dune, handseal, envelope, slab, beam, silver, lid, brick, mark, tube, tray, ingot, blank, imprint, stand, shelf, steps, kerb, pier, rack, desk, skiff, basket, bench, duck, hank,
-};
 /** Bowls and boats reach far back: their shadow has to fall behind them, not through them. */
-const DEEP: ReadonlySet<PropName> = new Set(["quffa", "jar", "sluice", "boat", "skiff", "basket"]);
+const DEEP: ReadonlySet<PropName> = new Set(["quffa", "sluice", "skiff", "basket"]);
 /** Hand-made things of which no two are quite alike: how many different ones there are. */
-const COPIES: Partial<Record<PropName, number>> = { brick: 4, slab: 5, tablet: 3, envelope: 2, sheet: 2, scroll: 2, ingot: 3 };
+const COPIES: Partial<Record<PropName, number>> = { brick: 4, slab: 5, tablet: 3, envelope: 2, sheet: 2, scroll: 2 };
 
 export const boxOf = (name: PropName, width: number): readonly [number, number] => {
   const [, , w, h] = BOXES[name];

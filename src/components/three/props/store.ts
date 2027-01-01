@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { block, join, rod, rope, turned, type Flat, type Point } from "./shapes";
+import { block, join, rope, turned, type Flat } from "./shapes";
 import type { Maker } from "./vessels";
 import { stand } from "./works";
 
@@ -35,25 +35,6 @@ export const bench: Maker = (w, h, copy) => {
       geometry: block(w, thick, deep * 0.49, { edge: thick * 0.25, rough: thick * 0.06, seed: side + 5, cuts: [4, 1, 1] }).translate(0, h / 2 - thick / 2, side * deep * 0.25),
       stuff: "wood" as const, tint: side > 0 ? "#8d6238" : "#7f5731",
     })),
-  ];
-};
-
-/** A weight of polished stone in the shape of a sleeping duck, as they were made in Mesopotamia: the neck lies back along the body. */
-export const duck: Maker = (w, h) => {
-  const body = new THREE.SphereGeometry(1, 30, 20);
-  const at = body.getAttribute("position");
-  const floor = -h / 2;
-  for (let i = 0; i < at.count; i++) {
-    const [x, y, z] = [at.getX(i), at.getY(i), at.getZ(i)];
-    // pointed at the tail, full at the breast, flat below
-    const slim = 1 - 0.42 * Math.max(0, x) ** 1.6;
-    at.setXYZ(i, x * w * 0.5, Math.max(floor, -h * 0.12 + y * h * 0.42 * slim + Math.max(0, x) ** 2 * h * 0.14), z * w * 0.31 * slim);
-  }
-  body.computeVertexNormals();
-  const neck: readonly Point[] = [[-w * 0.4, -h * 0.06, 0], [-w * 0.43, h * 0.18, 0], [-w * 0.33, h * 0.36, 0], [-w * 0.17, h * 0.37, 0], [-w * 0.05, h * 0.32, 0]];
-  return [
-    { geometry: body, stuff: "stone", tint: "#8a7f78" },
-    { geometry: join(rope(neck, w * 0.068, 18, 10), new THREE.SphereGeometry(w * 0.088, 14, 10).scale(1.25, 0.9, 0.95).translate(-w * 0.03, h * 0.325, 0), rod([w * 0.05, h * 0.31, 0], [w * 0.19, h * 0.265, 0], w * 0.042, w * 0.018, 10)), stuff: "stone", tint: "#92867e" },
   ];
 };
 

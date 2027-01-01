@@ -62,9 +62,9 @@ export const cv = {
 
 export const seo = {
   description:
-    "Senior backend and AI engineer at Zain Iraq. 10M+ records moved, none lost. 4M+ active users. 10+ releases, no downtime. Python, TypeScript, Go, PostgreSQL, Kafka.",
+    "Senior backend and AI engineer at Zain Iraq. 200M+ records moved, none lost. 10M+ users. 10+ releases, no downtime. Python, TypeScript, Go, PostgreSQL, Kafka.",
   person:
-    "Senior backend and AI engineer at Zain Iraq, a telecom with 10M+ subscribers. Six years of production systems across telecom and fintech. Works with Claude Code, Gemini, and Codex.",
+    "Senior backend and AI engineer at Zain Iraq, a telecom with 10M+ users. Six years of production systems across telecom and fintech. Works with Claude Code, Gemini, and Codex.",
   website: "Portfolio of a senior backend and AI engineer working on microservices, event-driven systems, LLM pipelines, and data at scale.",
 } as const;
 

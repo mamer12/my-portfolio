@@ -18,9 +18,9 @@ export const en: CvCopy = {
   dates: (period) => period.replace(" to ", " – ").replace("present", "Present"),
   terms: {
     zain: "On-site",
-    ffc: "Hybrid. Part-time to Mar 2024, then full-time.",
-    earthlink: "Hybrid",
-    pure: "From Baghdad. Intern from May to Aug 2020, then part-time.",
+    ffc: "Hybrid, full-time. Senior from Jan 2025, part-time.",
+    earthlink: "Hybrid. From May 2023 at Creative Advanced Technologies, part of Earthlink.",
+    pure: "From Baghdad. Intern from May to Aug 2020, then JavaScript and full-stack developer.",
   },
   points: {
     knowledge: "Built most of a bilingual call-center knowledge base with smart search in one month, replacing a legacy system.",
@@ -54,7 +54,7 @@ export const en: CvCopy = {
     domain: { label: "Domain", items: ["ERP integration", "BPMN workflow automation", "loan management systems"] },
   },
   strong: [
-    "10M+ user records", "10,000+ messages a second", "50%", "Arabic-first AI assistant", "10+ production releases", "4M+ active users",
+    "200M+ records", "10,000+ messages a second", "50%", "Arabic-first AI assistant", "10+ production releases", "10M+ users",
     "call-center knowledge base", "entire digital product stack", "loan management system", "mobile banking backend", "full-stack internal portals",
     "30%", "8+ internal workflow automations", "Mentored trainees and new hires",
   ],

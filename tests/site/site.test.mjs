@@ -204,6 +204,18 @@ test("the 3D, the sound and the form keep to the content policy", { timeout: 600
   await close();
 });
 
+test("the page never moves by itself; Play takes the visitor through it", { timeout: 60000 }, async () => {
+  const { page, open, close } = await visit("/", { reducedMotion: "no-preference" });
+  await open();
+  await page.waitForSelector(".player", { timeout: 30000 });
+  await page.waitForFunction(() => !document.documentElement.classList.contains("opening"), null, { timeout: 15000 });
+  await page.waitForTimeout(6000);
+  assert.equal(await page.evaluate(() => window.scrollY), 0);
+  await page.click(".player button");
+  await page.waitForFunction(() => window.scrollY > 100, null, { timeout: 15000 });
+  await close();
+});
+
 test("a browser without 3D gets the article from the start: nothing jumps, and the doors are not fetched", { timeout: 60000 }, async () => {
   const flat = await chromium.launch({ channel: process.env.CV_BROWSER ?? "chrome", args: ["--disable-gpu", "--disable-3d-apis"] });
   try {

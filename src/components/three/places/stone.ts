@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { ramp } from "@/lib/frame";
+import { phase } from "@/lib/gait";
 import { makeFigure } from "../figure";
 import { perform } from "../perform";
 import { makeStoneActs } from "./stone-acts";
@@ -9,8 +11,9 @@ import { FLOOR, makeRoom, softShadows } from "../room";
 const WIDTH = 2.6;
 const HEIGHT = (WIDTH * 2600) / 1400;
 const SCALE = 0.8;
-/** Height of the light at each stop, two rows of tools at a time. */
-const STOPS = [0.95, -0.35, -1.55] as const;
+/** Height of the light, two rows of tools at a time: it goes down one step while the house is built, and another for the apprentice. */
+const ROWS = [0.95, -0.35, -1.55] as const;
+const STOPS = 2;
 
 function slab(): THREE.BufferGeometry {
   const w = WIDTH / 2;
@@ -53,7 +56,7 @@ export const makeStone: MakePlace = async (kit) => {
     new THREE.Matrix4().makeScale(WIDTH * SCALE * 1.45, HEIGHT * SCALE * 1.2, 1).setPosition(0.3, stone.position.y - 0.25, -1.57),
     new THREE.Matrix4().makeRotationX(-Math.PI / 2).scale(new THREE.Vector3(WIDTH * SCALE * 1.4, 1.1, 1)).setPosition(-0.05, FLOOR + 0.006, -0.2),
   ]);
-  const actor = perform(carver, room, 2.1, [{}, {}, { open: true }]);
+  const actor = perform(carver, room, 2.1, [{}, { open: true }]);
   const dust = makeDust(kit, "#ffb85c");
   scene.add(stone, cast, acts.group, carver.group, dust.points);
 
@@ -61,10 +64,8 @@ export const makeStone: MakePlace = async (kit) => {
     scene,
     camera,
     update(view) {
-      const position = view.progress * (STOPS.length - 1);
-      const at = rest(position);
-      const step = Math.min(Math.floor(at), STOPS.length - 2);
-      const y = mix(STOPS[step], STOPS[step + 1], at - step);
+      const position = view.progress * (STOPS - 1);
+      const y = mix(mix(ROWS[0], ROWS[1], ramp(phase(position, 0), 0.2, 0.8)), ROWS[2], rest(position));
       u.uLit.value = y;
       stone.rotation.set(0, view.x * 0.25 + 0.1, 0);
       acts.update(view, position);

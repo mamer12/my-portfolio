@@ -5,7 +5,12 @@ import { access, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { load as loadComponent } from "../scripts/cv/component.mjs";
 import { load } from "./load.mjs";
+
+const { Paper } = await loadComponent("components/sections/cv");
 
 const [{ copyFor }, content, cv] = await Promise.all(["lib/i18n", "lib/content", "lib/cv"].map((path) => load(path)));
 const { site, roles, projects, academy } = content;
@@ -34,7 +39,7 @@ const missing = Object.fromEntries(await Promise.all(Object.entries(READERS).map
 
 const flat = (text) => text.normalize("NFKC").replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").replace(/-\s*\n\s*/g, "-").replace(/\s+/g, " ").trim();
 const pointsIn = (lang, version, id) => {
-  const { points } = cv.cvCopyFor(lang);
+  const points = { ...cv.cvCopyFor(lang).points, ...PLANS[version].points };
   return cv.pointsOf(id, PLANS[version]).map((point) => points[point] ?? copyFor(lang).roles[id].highlights[cv.NAMES[id].indexOf(point)]);
 };
 
@@ -44,14 +49,14 @@ function expected(lang, version) {
   const { labels, dates, terms, skills, graduated } = cv.cvCopyFor(lang);
   const plan = PLANS[version];
   return [
-    person.name, plan.headline ?? person.role, person.location, site.email, site.phone, "LinkedIn", "GitHub", labels.portfolio,
+    person.name, plan.headline ?? person.role, person.location, site.email, site.phone, site.socials.linkedin, site.socials.github, site.url, ...(plan.note ? [plan.note] : []),
     labels.profile, plan.profile ?? person.summary,
     labels.experience, ...roles.flatMap(({ id }) => [`${words[id].title}${comma}${words[id].company}`, words[id].place, dates(words[id].period), terms[id], ...pointsIn(lang, version, id)]),
     labels.skills, ...plan.skills.map((group) => (group === "own" ? plan.own : skills[group] ?? stack[group])).filter(Boolean).flatMap(({ label, items }) => [`${label}:`, ...items]),
     labels.projects, ...plan.projects.flatMap((id) => [projects.find((project) => project.id === id).title, made[id].summary]),
-    labels.education, `${education.degree}${comma}${education.school}`, graduated,
     labels.languages, education.languages,
-    labels.academy, ...[...academy.badges, ...academy.courses].map(({ name }) => name),
+    labels.education, `${education.degree}${comma}${education.school}`, graduated,
+    ...(plan.courses === false ? [] : [labels.academy, ...[...academy.badges, ...academy.courses].map(({ name }) => name)]),
   ].map((words) => flat(cv.unmarked(words)));
 }
 
@@ -75,6 +80,22 @@ test("the tighter English points keep every figure of the points on the site", (
   for (const { id } of roles) cv.NAMES[id].forEach((name, index) => {
     if (points[name]) assert.equal(figures(points[name]), figures(copyFor("en").roles[id].highlights[index]), name);
   });
+});
+test("a version may say a point in its own words, with the same figures", () => {
+  const figures = (text) => (text.match(/\d[\d,]*\+?%?/g) ?? []).join(" ");
+  for (const [version, { points = {} }] of Object.entries(PLANS)) for (const [name, text] of Object.entries(points)) {
+    const role = roles.find(({ id }) => cv.NAMES[id].includes(name));
+    assert.ok(role, `${version}: no point is called ${name}`);
+    assert.equal(figures(text), figures(copyFor("en").roles[role.id].highlights[cv.NAMES[role.id].indexOf(name)]), `${version} ${name}`);
+  }
+});
+test("the paper shows a version's own words and note, and leaves out the courses when told to", async () => {
+  const plan = { ...cv.GENERAL_PLAN, points: { cache: "Own words, 50%." }, note: "A note.", courses: false };
+  const paper = renderToStaticMarkup(createElement(Paper, { lang: "en", plan })).replace(/<[^>]+>/g, "");
+  const general = renderToStaticMarkup(createElement(Paper, { lang: "en" })).replace(/<[^>]+>/g, "");
+  const { academy: heading } = cv.cvCopyFor("en").labels;
+  assert.ok(paper.includes("Own words, 50%.") && paper.includes("A note.") && !paper.includes(heading));
+  assert.ok(general.includes(heading) && !general.includes("Own words"));
 });
 test("every version tells the whole story: it only changes the order", () => {
   for (const version of Object.keys(PLANS)) {

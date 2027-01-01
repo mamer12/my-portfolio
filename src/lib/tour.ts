@@ -20,7 +20,7 @@ const WORDS_A_SECOND = 4;
 const SHORTEST = 4.5;
 const LONE = 9;
 const BETWEEN = 2.4;
-const NEXT_SCENE = 7.5;
+const NEXT_SCENE = 5;
 /** The last passage of a scene also holds its closing view. */
 const CLOSING = 1.4;
 

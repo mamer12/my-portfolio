@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { glide, type Follow } from "@/lib/follow";
 import { clamp01, onFrame } from "@/lib/frame";
 import { awayFrom, byNeed, isLate, paceOf, restAfter } from "@/lib/pace";
 import { OPENING, makeDoors, type Doors } from "./doors";
@@ -27,8 +28,10 @@ const MOVING_SCALE = 0.7;
 const LOWEST_SCALE = 0.75;
 /** How far the camera travels while the seal rolls past. */
 const SLIDE = 1.6;
+/** The seal waits this far outside the picture, in radiuses, so its edge is never seen to appear. */
+const OUTSIDE = 1.8;
 /** Seconds from the first gap between the doors until the view is through. */
-const SWING = 1.9;
+const SWING = 1.1;
 /** After the doors, the first screen has a moment to itself before other work goes on, in milliseconds. */
 const AFTER_DOORS = 900;
 /** The change between two scenes when the seal cannot carry it, in milliseconds. */
@@ -64,6 +67,9 @@ function readable(node: Node): string {
   return node.ariaLabel ?? [...node.childNodes].map(readable).join(" ");
 }
 
+/** The seal gathers way as it comes in and slows as it leaves, but it is never held up at either end. */
+const rolled = (change: number): number => (change + change * change * (3 - 2 * change)) / 2;
+
 const isPlace = (value: string | undefined): value is PlaceId => value !== undefined && value in PLACES;
 
 /** One canvas for the whole page. The scroll position decides which place it shows. */
@@ -83,6 +89,8 @@ export class Theatre {
   private pointer = { x: 0, y: 0 };
   private eased = { x: 0, y: 0 };
   private progress = new Map<PlaceId, number>();
+  /** Where the picture has got to on the page: it follows the scroll softly. */
+  private place: Follow | null = null;
   private scale = 1;
   private slow = 0;
   private roller: Roller | null = null;
@@ -91,8 +99,6 @@ export class Theatre {
   /** While the front doors are shut, the first scene waits behind them. */
   private waiting: boolean;
   private doors: Doors | null = null;
-  /** The doors are on their way: the shaders of the first scene wait until they stand. */
-  private doorsComing: boolean;
   /** When the doors were first drawn, on the clock of the page. */
   private doorsAt: number | null = null;
   /** The doors swing by this moment at the latest. */
@@ -131,7 +137,7 @@ export class Theatre {
     private readonly onReady: () => void,
     waiting: boolean,
   ) {
-    this.waiting = this.doorsComing = waiting;
+    this.waiting = waiting;
     this.standIn = new StandIn(canvas.parentElement);
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -154,8 +160,7 @@ export class Theatre {
     if (waiting) {
       makeDoors(this.kit)
         .then((doors) => { if (this.waiting && !this.disposed) this.doors = doors; })
-        .catch((error: unknown) => console.error("The doors stay a picture", error))
-        .finally(() => { if (!this.doors) this.doorsComing = false; });
+        .catch((error: unknown) => console.error("The doors stay a picture", error));
     }
     this.resize();
     this.watcher = new ResizeObserver(this.measure);
@@ -339,8 +344,6 @@ export class Theatre {
    */
   private prepare(now: number, y: number, height: number): void {
     if (this.doors && (this.announced || this.opened > 0)) return; // nothing disturbs the doors
-    // the doors first, then what is behind them
-    const standing = !this.doorsComing || (this.doorsAt !== null && now > this.doorsAt);
     for (const index of byNeed(this.boxes, y, height)) {
       const { track: { id }, ...span } = this.boxes[index];
       const away = awayFrom(span, y, height);
@@ -352,8 +355,8 @@ export class Theatre {
         if (this.making.size > 0 && !urgent) return; // its files are coming; the scenes after it can wait
         continue;
       }
-      // behind shut doors nothing moves, so more can go on side by side
-      const atOnce = this.waiting && this.doors ? SIDE_BY_SIDE : 1;
+      // behind shut doors, or their photograph, nothing moves, so more can go on side by side
+      const atOnce = this.waiting ? SIDE_BY_SIDE : 1;
       if (rehearsal.busy && atOnce === 1) {
         this.worked = { ...this.worked, at: now };
         return;
@@ -361,16 +364,25 @@ export class Theatre {
       if (urgent) this.preview(id, rehearsal.place);
       if (!this.ready.has(id) && (rehearsal.done || (urgent && rehearsal.presentable))) return this.enter(id, rehearsal, now);
       if (rehearsal.done) continue;
-      if (!standing || now - this.worked.at < this.rest(now, urgent ? 0 : Math.max(away, REACH), height)) return;
+      if (now - this.worked.at < this.rest(now, urgent ? 0 : Math.max(away, REACH), height)) return;
       this.worked = { at: now, cost: 0 };
       if (!urgent && !this.rollerAsked) return this.callRoller();
+      if (!urgent) this.fetchAhead(y, height);
       return rehearsal.step(urgent, atOnce);
     }
+  }
+
+  /** While one scene gets ready, the files of the next are already on their way. Never more than one ahead. */
+  private fetchAhead(y: number, height: number): void {
+    if (this.making.size > 0 || [...this.rehearsals.values()].filter(({ done }) => !done).length > 1) return;
+    const next = byNeed(this.boxes, y, height).map((index) => this.boxes[index].track.id).find((id) => !this.asked.has(id));
+    if (next) this.ask(next);
   }
 
   private enter(id: PlaceId, rehearsal: Rehearsal, now: number): void {
     rehearsal.enter();
     this.ready.set(id, rehearsal.place);
+    performance.mark(`scene ${id}`);
     if (this.announced) return;
     this.announced = true;
     this.quietUntil = now + AFTER_DOORS;
@@ -392,30 +404,33 @@ export class Theatre {
   }
 
   private lastFrame = 0;
-  private catchUp = 1;
 
   private readonly frame = (now: number, delta: number): void => {
     const raw = now - this.lastFrame;
     this.lastFrame = now;
     this.worked = { ...this.worked, cost: Math.max(this.worked.cost, raw) };
-    const y = window.scrollY;
+    const page = window.scrollY;
     const height = window.innerHeight;
-    this.scrolled = { y, at: y === this.scrolled.y ? this.scrolled.at : now, pace: paceOf(this.scrolled.pace, y - this.scrolled.y, raw / 1000) };
+    this.scrolled = { y: page, at: page === this.scrolled.y ? this.scrolled.at : now, pace: paceOf(this.scrolled.pace, page - this.scrolled.y, raw / 1000) };
     this.keepPace(raw, now);
     if (this.sharpen) {
       this.sharpen = false;
       this.resize();
     }
     if (!this.paused) this.time += delta;
-    this.catchUp = 1 - Math.exp(-delta * 6);
-    const follow = 1 - Math.exp(-delta * 3);
+    const near = 1 - Math.exp(-delta * 3);
     if (!this.paused) this.eased = {
-      x: this.eased.x + (this.pointer.x - this.eased.x) * follow,
-      y: this.eased.y + (this.pointer.y - this.eased.y) * follow,
+      x: this.eased.x + (this.pointer.x - this.eased.x) * near,
+      y: this.eased.y + (this.pointer.y - this.eased.y) * near,
     };
     // before anything is drawn, so the pixel it uses is painted over
-    this.prepare(now, y, height);
-    if (this.behindDoors(now, delta, y, height)) return;
+    this.prepare(now, page, height);
+    if (this.behindDoors(now, delta, page, height)) {
+      this.place = null;
+      return;
+    }
+    this.place = this.place ? glide(this.place, page, height, delta) : { at: page, speed: 0 };
+    const y = this.place.at;
 
     /** The last place whose section has reached the top, and the one coming up under it. */
     const { boxes } = this;
@@ -447,17 +462,20 @@ export class Theatre {
     // the dark behind the words leaves with them and comes back with the next ones
     this.shade.style.opacity = String(clamp01(Math.abs(change - 0.5) * 5 - 1.5));
     const pair = [box.track, ...(next ? [next.track] : [])];
-    this.late = isLate(this.late, change, this.roller !== null && pair.every(({ id }) => this.ready.has(id)) && pair.some(({ id }) => id === this.on));
+    const eased = rolled(change);
+    const { x, radius } = this.sealAt(eased);
+    const bothReady = this.roller !== null && pair.every(({ id }) => this.ready.has(id)) && pair.some(({ id }) => id === this.on);
+    this.late = isLate(this.late, change, bothReady, x < -radius && this.on === box.track.id && this.darkAt === null);
     if (change > 0 && next && !this.late) {
       this.standIn.show(null, now);
-      this.cross(box.track, next.track, change, delta);
-    } else this.hold(next && change > 0.5 ? next.track : box.track, delta, now);
+      this.cross(box.track, next.track, eased, delta);
+    } else this.hold(next && change > 0.5 ? next.track : box.track, delta, now, (id) => (id === next?.track.id ? eased - 1 : eased));
     this.throughDoors(now);
     this.hover();
   };
 
   /** One scene fills the screen. Another takes over in the dark; while it is not ready, its photograph is there. */
-  private hold(track: Track, delta: number, now: number): void {
+  private hold(track: Track, delta: number, now: number, slideOf: (id: PlaceId) => number): void {
     const { id } = track;
     const ready = this.ready.has(id);
     this.standIn.show(ready || this.waiting || this.doors ? null : id, now);
@@ -475,17 +493,16 @@ export class Theatre {
       this.light(true);
     }
     const shown = this.tracks.find((one) => one.id === this.on);
-    if (shown) this.draw(shown, delta, 0, null);
+    // the view slides along as it would with the seal, so the seal can still take over
+    if (shown) this.draw(shown, delta, slideOf(shown.id), null);
     if (this.on === null || this.on === id) this.show(id);
   }
 
   /** The seal rolls across: the next place on its left, this one still on its right. */
-  private cross(from: Track, to: Track, change: number, delta: number): void {
+  private cross(from: Track, to: Track, eased: number, delta: number): void {
     const width = this.canvas.clientWidth;
     const tall = this.canvas.clientHeight;
-    const radius = Math.min(Math.max(width * 0.1, 64), 170);
-    const eased = change * change * (3 - 2 * change);
-    const x = -radius * 2.2 + (width + radius * 4.4) * eased;
+    const { x, radius } = this.sealAt(eased);
     const edge = Math.min(Math.max(x, 0), width);
     this.light(true);
     this.renderer.setScissorTest(true);
@@ -501,6 +518,13 @@ export class Theatre {
     this.on = eased > 0.5 ? to.id : from.id;
     this.darkAt = null;
     this.show(this.on);
+  }
+
+  /** Where the seal is, in pixels, and how thick. */
+  private sealAt(eased: number): { readonly x: number; readonly radius: number } {
+    const width = this.canvas.clientWidth;
+    const radius = Math.min(Math.max(width * 0.1, 64), 170);
+    return { x: -radius * OUTSIDE + (width + radius * OUTSIDE * 2) * eased, radius };
   }
 
   /** Lights the canvas or lets it go dark, softly. */
@@ -577,11 +601,9 @@ export class Theatre {
 
   /** Moves a scene along and lights the passage that belongs to this point. */
   private speak(track: Track, top: number, tall: number, live: boolean, height: number, y: number): void {
-    const target = clamp01((y - top) / Math.max(tall - height, 1));
-    const before = this.progress.get(track.id) ?? target;
-    const progress = before + (target - before) * this.catchUp;
-    this.progress.set(track.id, progress);
-    const active = live ? Math.round(progress * (track.beats.length - 1)) : -1;
+    const at = clamp01((y - top) / Math.max(tall - height, 1));
+    this.progress.set(track.id, at);
+    const active = live ? Math.round(at * (track.beats.length - 1)) : -1;
     track.beats.forEach((beat, i) => {
       const on = String(i === active);
       if (beat.dataset.on !== on) beat.dataset.on = on;

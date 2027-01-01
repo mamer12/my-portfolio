@@ -90,7 +90,6 @@ export interface Learning {
 export const academy = {
   name: "Anthropic Academy",
   badges: [
-    { name: "Claude 101", issued: "2026-12-09" },
     { name: "Building effective human-agent teams (beta)", issued: "2026-09-14" },
     { name: "AI Fluency: Framework and foundations", issued: "2026-09-14" },
   ] as readonly Learning[],

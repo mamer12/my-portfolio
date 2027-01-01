@@ -7,44 +7,24 @@ export const scenes = {
     beats: [
       {
         title: "Record keeping began in Iraq. I still do it.",
-        when: "Mustafa Al-Mosuli",
-        text: "I’m a senior backend and AI engineer at Zain Iraq in Baghdad. I build systems that millions of people rely on.",
+        when: "Mustafa Al-Mosuli, Senior Backend & AI Engineer",
+        text: "I build systems at Zain Iraq in Baghdad. 10M+ people use the app I work on, and I designed the architecture of an event pipeline built for 10,000+ messages a second.",
         links: { contact: "Get in touch", experience: "Experience", resume: "Résumé" },
       },
       {
-        title: "Three years with a US team, from Baghdad.",
-        when: "Pure Platform, 2020 to 2023",
-        text: "I started as an intern. I stayed to build serverless pipelines and to train the people who came after me.",
+        title: "Three companies before Zain Iraq.",
+        when: "2020 to 2025",
+        text: "Three years with a US team, from Baghdad. Eight automations inside Iraq’s largest internet provider. A lender’s whole digital side, built from nothing.",
       },
       {
-        title: "Eight processes that now run themselves.",
-        when: "Earthlink, 2022 to 2024",
-        text: "Automation inside Iraq’s largest internet provider. Operations teams finish the same work 30% faster.",
-      },
-      {
-        title: "A lender’s whole digital side, from nothing.",
-        when: "First Finance, 2023 to 2025",
-        text: "Loan management, the mobile banking backend, and every approval in between.",
-      },
-      {
-        title: "Ten million records moved. None lost.",
+        title: "200M+ records moved. None lost.",
         when: "Zain Iraq, 2025 to present",
-        text: "I led Zain Iraq’s move to a new database while customers kept using the app. The signs beside the tower read 10,000,000 in Babylonian numerals.",
-      },
-      {
-        title: "Prove who you are, from your phone.",
-        when: "Zain Iraq, 2025 to present",
-        text: "Customers confirm their identity, pay from a wallet, and buy a new line as a guest. I built the backend for all three.",
+        text: "I led Zain Iraq’s move to a new database while its 10M+ users kept using the app. The signs beside the tower read 10,000,000 in Babylonian numerals.",
       },
       {
         title: "An assistant that answers in Iraqi Arabic.",
         when: "Zain Iraq, 2025 to present",
         text: "It understands dialect, shows its sources, and works from live account data. I built the first version alone.",
-      },
-      {
-        title: "What a call centre knows, in one place.",
-        when: "Zain Iraq, 2025 to present",
-        text: "A knowledge base in Arabic and English that replaced a legacy system. I built most of it in one month.",
       },
       {
         title: "Six years, pressed in order.",
@@ -57,8 +37,8 @@ export const scenes = {
     title: "Numbers",
     where: { name: "Uruk", detail: "where writing began, about 3300 BC" },
     beats: [
-      { title: "4M+ active users", figure: "4M+", text: "They use Zain Iraq’s app. I work on its backend, and shipped 10 new features to them." },
-      { title: "10,000+ messages a second", figure: "10,000+", text: "The event pipeline I designed for Zain Iraq takes them in, filters them, and sends each customer the notice that matters." },
+      { title: "10M+ users", figure: "10M+", text: "They use Zain Iraq’s app. I work on its backend, and shipped 10 new features to them." },
+      { title: "10,000+ messages a second", figure: "10,000+", text: "I designed the architecture of this event pipeline for Zain Iraq and reviewed its build. It takes messages in, filters them, and sends each customer the notice that matters." },
       { title: "50% faster responses", figure: "50%", text: "My caching layer halved response times at Zain Iraq, and halved the infrastructure needed to give them." },
       { title: "10+ releases, no downtime", figure: "10+", text: "Zain Iraq’s live platform stayed up through every one of them." },
     ],
@@ -69,28 +49,16 @@ export const scenes = {
     beats: [
       {
         title: "I lead a team of AI agents.",
-        text: "The word algorithm comes from al-\u2060Khwarizmi, who worked in this city. I carry on here with Claude Code, Gemini, and Codex.",
+        text: "The word algorithm comes from al-\u2060Khwarizmi, who worked in this city. I carry on here with Claude Code, Gemini, and Codex. Five agents, one job each.",
         note: "Anthropic Academy badge: Building effective human-agent teams (beta).",
       },
       {
-        title: "Each agent has one job.",
-        text: "I built five: a task assigner, a backend principal, a frontend senior, a debugger, and a reviewer. Fourteen narrow helpers work under them.",
-      },
-      {
         title: "Nothing ships on trust.",
-        text: "Each change starts from a written spec and a failing test. A reviewer that cannot edit code reads it before I do.",
-      },
-      {
-        title: "Two models see more than one.",
-        text: "Different models miss different things. I send plans and reviews to a second one and compare the answers.",
-      },
-      {
-        title: "Every answer shows its source.",
-        text: "The assistants I build cite what they read, pass an evaluation before release, and can run in-house when data must not leave.",
+        text: "Each change starts from a written spec and a failing test. A reviewer that cannot edit code reads it, and a second model checks the plan. Assistants pass an evaluation before release.",
       },
       {
         title: "Agents drafted. I decided.",
-        text: "When I moved 10M+ records for Zain Iraq, agents wrote the mappings and the checks. The cutover and the rollback plan stayed with me.",
+        text: "When I moved 200M+ records for Zain Iraq, agents wrote the mappings and the checks. The cutover and the rollback plan stayed with me.",
       },
     ],
   },
@@ -100,11 +68,7 @@ export const scenes = {
     beats: [
       {
         title: "I answer for what I build.",
-        text: "Hammurabi’s law held builders responsible for their houses. These are my materials: Python, TypeScript, Go, and Rust, with FastAPI, Node.js, and NestJS.",
-      },
-      {
-        title: "Data that stays correct.",
-        text: "PostgreSQL, Redis, and MongoDB, with partitioning and change data capture. Kafka and RabbitMQ carry the events; Docker, AWS, and CI/CD carry the code.",
+        text: "Hammurabi’s law held builders responsible for their houses. These are my materials: Python, TypeScript, Go, and Rust, with FastAPI and Node.js. PostgreSQL, Redis, and MongoDB keep the data; Kafka and RabbitMQ carry the events; Docker and AWS carry the code.",
       },
       {
         title: "AI, and the business around it.",
